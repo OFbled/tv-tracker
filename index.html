@@ -2,1253 +2,1244 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e12">
 <link rel="icon" href="favicon.ico" type="image/x-icon">
 <title>TV Tracker</title>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
   :root {
-    --bg: #0f0f13;
-    --bg2: #1a1a22;
-    --bg3: #22222e;
-    --bg4: #2a2a38;
-    --border: rgba(255,255,255,0.08);
-    --border2: rgba(255,255,255,0.14);
-    --text: #e8e8f0;
-    --text2: #9090a8;
-    --text3: #5a5a72;
-    --accent: #7c6ff7;
-    --accent2: #9b8ff9;
-    --accent-bg: rgba(124,111,247,0.15);
-    --green: #4caf85;
-    --green-bg: rgba(76,175,133,0.15);
-    --amber: #e0a23a;
-    --red: #e05c5c;
-    --radius: 10px;
-    --radius-lg: 14px;
+    --bg: #0d0e12; --s1: #15171d; --s2: #1c1f27; --s3: #262a34;
+    --line: rgba(255,255,255,.07); --line2: rgba(255,255,255,.13);
+    --tx: #ececf1; --tx2: #a2a5b6; --tx3: #6c6f82;
+    --ac: #8b7cff; --ac2: #a99dff; --acbg: rgba(139,124,255,.14);
+    --gr: #3ecf8e; --grbg: rgba(62,207,142,.13);
+    --am: #f2b84b; --ambg: rgba(242,184,75,.13);
+    --rd: #f06a6a;
+    --hdr: 60px;
   }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: dark; }
+  body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; background: var(--bg); color: var(--tx); -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  body.modal-open { overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  img { display: block; }
+  [hidden] { display: none !important; }
+  svg { display: block; }
 
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    font-size: 15px;
-    line-height: 1.5;
-  }
+  /* Header */
+  .top { position: sticky; top: 0; z-index: 50; height: var(--hdr); display: flex; align-items: center; gap: 20px; padding: 0 20px; background: rgba(13,14,18,.85); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
+  .logo { font-weight: 750; font-size: 18px; letter-spacing: -.3px; color: var(--ac2); white-space: nowrap; }
+  .logo span { color: var(--tx2); font-weight: 400; }
+  .search { flex: 1; max-width: 440px; display: flex; align-items: center; gap: 8px; background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; transition: border-color .15s; }
+  .search:focus-within { border-color: rgba(139,124,255,.55); }
+  .search svg { width: 16px; height: 16px; color: var(--tx3); flex-shrink: 0; }
+  .search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--tx); font: inherit; font-size: 14px; padding: 9px 0; }
+  .search input::placeholder { color: var(--tx3); }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .activity { font-size: 12px; color: var(--tx3); display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .sync-btn { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 9px; background: var(--s2); border: 1px solid var(--line); font-size: 13px; color: var(--tx2); white-space: nowrap; }
+  .sync-btn:hover { border-color: var(--line2); color: var(--tx); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tx3); flex-shrink: 0; }
+  .dot.ok { background: var(--gr); }
+  .dot.syncing, .dot.pending { background: var(--am); animation: pulse .8s infinite alternate; }
+  .dot.error { background: var(--rd); }
+  @keyframes pulse { to { opacity: .3; } }
+  .icon-btn { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--tx2); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn .i-close { display: none; }
+  .mobile-only { display: none !important; }
 
-  /* Layout */
-  .app { display: flex; flex-direction: column; min-height: 100vh; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 96px; }
 
-  header {
-    background: var(--bg2);
-    border-bottom: 1px solid var(--border);
-    padding: 0 24px;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    height: 60px;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; background: var(--s1); border: 1px solid var(--line); padding: 4px; border-radius: 12px; width: fit-content; margin-bottom: 22px; }
+  .tabs button { padding: 7px 14px; border-radius: 9px; font-size: 14px; color: var(--tx2); display: flex; gap: 8px; align-items: center; justify-content: center; white-space: nowrap; transition: color .15s, background .15s; }
+  .tabs button:hover { color: var(--tx); }
+  .tabs button.on { background: var(--s3); color: var(--tx); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .count { font-size: 11px; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--s2); color: var(--tx2); font-variant-numeric: tabular-nums; text-align: center; }
+  .tabs button.on .count { background: var(--acbg); color: var(--ac2); }
 
-  .logo {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--accent2);
-    letter-spacing: -0.3px;
-    white-space: nowrap;
-  }
-  .logo span { color: var(--text2); font-weight: 400; }
+  /* Shared bits */
+  .poster { background: var(--s3); object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+  .ph { display: grid; place-items: center; color: var(--tx3); font-size: 13px; font-weight: 700; letter-spacing: .5px; }
+  .sub { font-size: 12px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ac2); letter-spacing: .3px; flex-shrink: 0; }
+  .badge { font-size: 10.5px; font-weight: 650; padding: 2px 8px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+  .badge.ac { background: var(--acbg); color: var(--ac2); }
+  .badge.gr { background: var(--grbg); color: var(--gr); }
+  .badge.am { background: var(--ambg); color: var(--am); }
+  .badge.mute { background: var(--s3); color: var(--tx2); }
+  .bar { height: 4px; background: var(--s3); border-radius: 2px; overflow: hidden; flex: 1; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--ac), var(--ac2)); border-radius: 2px; }
+  .check { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line2); display: grid; place-items: center; color: var(--tx3); flex-shrink: 0; transition: all .15s; }
+  .check svg { width: 17px; height: 17px; }
+  .check:hover { border-color: var(--ac); color: var(--ac2); background: var(--acbg); }
+  .check.on { background: var(--ac); border-color: var(--ac); color: #fff; }
+  .check.big { width: 46px; height: 46px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; background: var(--s3); border: 1px solid var(--line); color: var(--tx); white-space: nowrap; transition: all .15s; }
+  .btn:hover { border-color: var(--line2); }
+  .btn.sm { padding: 6px 11px; font-size: 12.5px; }
+  .btn.primary { background: var(--ac); border-color: var(--ac); color: #fff; }
+  .btn.primary:hover { background: var(--ac2); border-color: var(--ac2); }
+  .btn.danger { color: var(--rd); background: transparent; border-color: transparent; }
+  .btn.danger:hover { background: rgba(240,106,106,.12); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .link-btn { font-size: 13px; color: var(--ac2); font-weight: 600; }
+  .link-btn:hover { text-decoration: underline; }
+  .spin { width: 14px; height: 14px; border: 2px solid var(--line2); border-top-color: var(--ac); border-radius: 50%; animation: rot .7s linear infinite; flex-shrink: 0; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .loading-line { display: flex; align-items: center; gap: 10px; color: var(--tx2); font-size: 13px; padding: 18px 2px; }
+  .empty { text-align: center; padding: 70px 20px; color: var(--tx3); }
+  .empty .icon { font-size: 44px; margin-bottom: 14px; }
+  .empty h3 { font-size: 17px; color: var(--tx); margin-bottom: 6px; font-weight: 650; }
+  .empty p { font-size: 14px; color: var(--tx2); max-width: 380px; margin: 0 auto 6px; }
 
+  /* Up next cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 12px; }
+  .card { display: flex; gap: 14px; align-items: center; padding: 12px 14px 12px 12px; background: var(--s1); border: 1px solid var(--line); border-radius: 16px; cursor: pointer; transition: background .15s, border-color .15s; min-width: 0; }
+  .card:hover { background: var(--s2); border-color: var(--line2); }
+  .card .poster { width: 64px; height: 96px; }
+  .card-body { flex: 1; min-width: 0; }
+  .card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .card h3 { font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ep-line { margin-top: 8px; font-size: 13.5px; display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .ep-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .when { font-size: 12px; color: var(--tx2); margin-top: 1px; }
+  .when.am { color: var(--am); }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 
-  .search-bar {
-    display: flex;
-    align-items: center;
-    background: var(--bg3);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0 12px;
-    gap: 8px;
-    flex: 1;
-    max-width: 400px;
-  }
-  .search-bar input {
-    background: none;
-    border: none;
-    outline: none;
-    color: var(--text);
-    font-size: 14px;
-    width: 100%;
-    padding: 8px 0;
-  }
-  .search-bar input::placeholder { color: var(--text3); }
-  .search-icon { color: var(--text3); font-size: 16px; }
+  /* Upcoming */
+  .day { margin-bottom: 22px; }
+  .day-head { font-size: 14px; font-weight: 650; margin: 0 0 8px 2px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .day-head span { color: var(--tx3); font-weight: 400; font-size: 13px; }
+  .rows { background: var(--s1); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; cursor: pointer; border-top: 1px solid var(--line); transition: background .12s; }
+  .row:first-child { border-top: 0; }
+  .row:hover { background: var(--s2); }
+  .row .poster { width: 38px; height: 57px; border-radius: 6px; }
+  .row-body { flex: 1; min-width: 0; }
+  .row-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .row-title b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .sub { margin-top: 2px; display: flex; gap: 6px; align-items: baseline; color: var(--tx2); }
+  .time { font-size: 14px; color: var(--tx); font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
 
-  main { flex: 1; padding: 28px 24px; max-width: 1200px; margin: 0 auto; width: 100%; }
+  /* Poster tiles */
+  .section-head { font-size: 12px; font-weight: 650; color: var(--tx3); text-transform: uppercase; letter-spacing: .7px; margin: 4px 2px 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 16px; margin-bottom: 32px; }
+  .tile { cursor: pointer; min-width: 0; }
+  .tile-wrap { position: relative; }
+  .tile .poster { width: 100%; aspect-ratio: 2/3; height: auto; border-radius: 10px; transition: transform .2s, box-shadow .2s; }
+  .tile:hover .poster { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,.5); }
+  .tile-name { font-size: 13px; font-weight: 600; margin-top: 8px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .sub { margin-top: 2px; }
+  .tile-add { position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(13,14,18,.8); backdrop-filter: blur(6px); border: 1px solid var(--line2); color: #fff; transition: all .15s; }
+  .tile-add svg { width: 18px; height: 18px; }
+  .tile-add:hover { background: var(--ac); border-color: var(--ac); }
+  .tile-add.on { background: var(--gr); border-color: var(--gr); color: #08130e; }
+  .tile-add:disabled { opacity: .6; }
+  .results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .results-head h2 { font-size: 18px; font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  /* Views */
-  .view { display: none; }
-  .view.active { display: block; }
+  /* Overlays */
+  .overlay { position: fixed; inset: 0; z-index: 100; background: rgba(5,6,9,.7); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); overflow-y: auto; overscroll-behavior: contain; padding: 48px 16px; display: flex; align-items: flex-start; justify-content: center; animation: fade .15s; }
+  .sheet { position: relative; width: 100%; max-width: 560px; background: var(--s1); border: 1px solid var(--line2); border-radius: 20px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.55); animation: rise .2s ease-out; }
+  .sheet-lg { max-width: 880px; }
+  .sheet-sm { max-width: 470px; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+  .close { position: absolute; top: 14px; right: 14px; z-index: 3; width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.45); display: grid; place-items: center; color: #fff; transition: background .15s; }
+  .close:hover { background: rgba(0,0,0,.7); }
+  .close svg { width: 16px; height: 16px; }
+  .pad { padding: 24px 28px; }
 
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 9px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 500;
-    gap: 4px;
-  }
-  .pill.green { background: var(--green-bg); color: var(--green); }
-  .pill.amber { background: rgba(224,162,58,0.15); color: var(--amber); }
-  .pill.accent { background: var(--accent-bg); color: var(--accent2); }
+  .hero { position: relative; padding: 28px; display: flex; gap: 24px; overflow: hidden; align-items: flex-start; }
+  .hero-bg { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(50px) saturate(1.4); opacity: .4; }
+  .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(21,23,29,.15) 0%, var(--s1) 100%); }
+  .hero > :not(.hero-bg) { position: relative; z-index: 1; }
+  .hero .poster { width: 150px; aspect-ratio: 2/3; height: auto; border-radius: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.5); }
+  .hero-info { flex: 1; min-width: 0; }
+  .hero h2 { font-size: 26px; font-weight: 750; letter-spacing: -.4px; line-height: 1.2; margin-bottom: 8px; padding-right: 36px; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--tx2); margin-bottom: 10px; }
+  .genres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .genres span { font-size: 11.5px; color: var(--tx2); padding: 2px 9px; border-radius: 10px; border: 1px solid var(--line2); }
+  .overview { font-size: 14px; color: var(--tx2); line-height: 1.65; }
+  .overview.clamp { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .progress-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 12.5px; color: var(--tx2); font-variant-numeric: tabular-nums; }
+  .progress-row .bar { max-width: 260px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .next-box { display: flex; align-items: center; gap: 16px; margin: 0 28px 20px; padding: 14px 16px; border-radius: 14px; background: var(--s2); border: 1px solid var(--line); }
+  .next-box > div { flex: 1; min-width: 0; }
+  .next-box .label { font-size: 11px; font-weight: 650; color: var(--tx3); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 2px; }
+  .next-box .ep-line { margin-top: 0; }
 
-  /* Shared poster */
-  .poster, .poster-ph {
-    background: var(--bg3);
-    object-fit: cover;
-    flex-shrink: 0;
-    display: block;
-  }
-  .poster-ph {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text3);
-  }
+  .seasons { display: flex; gap: 6px; overflow-x: auto; padding: 0 28px 2px; scrollbar-width: none; }
+  .seasons::-webkit-scrollbar { display: none; }
+  .season { padding: 7px 13px; border-radius: 9px; background: var(--s2); border: 1px solid var(--line); font-size: 13px; color: var(--tx2); white-space: nowrap; display: flex; align-items: center; gap: 7px; transition: all .15s; }
+  .season:hover { color: var(--tx); border-color: var(--line2); }
+  .season small { font-size: 11px; color: var(--tx3); font-variant-numeric: tabular-nums; }
+  .season.done small { color: var(--gr); }
+  .season.on { background: var(--acbg); border-color: rgba(139,124,255,.45); color: var(--ac2); }
+  .season-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px 8px; font-size: 13px; color: var(--tx2); }
+  .eps { padding: 0 16px 24px; }
+  .ep { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border-radius: 12px; cursor: pointer; transition: background .12s; }
+  .ep:hover { background: var(--s2); }
+  .ep-no { width: 26px; font-size: 13px; color: var(--tx3); font-variant-numeric: tabular-nums; padding-top: 6px; text-align: right; flex-shrink: 0; }
+  .ep-main { flex: 1; min-width: 0; padding-top: 3px; }
+  .ep-title { font-size: 14px; font-weight: 550; }
+  .ep-meta { font-size: 12px; color: var(--tx3); margin-top: 2px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ep-more { display: none; margin-top: 8px; }
+  .ep.open .ep-more { display: block; }
+  .ep-summary { font-size: 13px; color: var(--tx2); line-height: 1.6; margin-bottom: 8px; }
+  .ep.is-watched .ep-title { color: var(--tx2); }
+  .ep.is-future .ep-main, .ep.is-future .ep-no { opacity: .55; }
+  .ep .check { width: 34px; height: 34px; }
+  .ep .check svg { width: 15px; height: 15px; }
 
-  /* Series list */
-  .series-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .series-card {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    padding-left: 12px;
-  }
-  .series-card:hover { border-color: var(--border2); background: var(--bg3); }
-  .series-card-poster, .series-card-poster-ph {
-    width: 54px;
-    height: 90px;
-    border-radius: 6px;
-    margin: 8px 0;
-  }
-  .series-card-poster-ph { font-size: 22px; }
-  .series-card-info { padding: 10px 16px; flex: 1; min-width: 0; }
-  .series-card-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
-  .series-card-progress {
-    height: 3px;
-    background: var(--bg4);
-    border-radius: 2px;
-    margin-top: 8px;
-    overflow: hidden;
-  }
-  .series-card-progress-bar {
-    height: 100%;
-    background: var(--accent);
-    border-radius: 2px;
-    transition: width 0.3s;
-  }
-
-  /* Search results */
-  .search-results {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 16px;
-    margin-top: 20px;
-  }
-  .search-result-card {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    transition: border-color 0.15s;
-    padding: 8px;
-  }
-  .search-result-card:hover { border-color: var(--border2); }
-  .search-result-poster, .search-result-poster-ph {
-    width: 100%;
-    aspect-ratio: 2/3;
-    border-radius: 8px;
-  }
-  .search-result-poster-ph { font-size: 44px; }
-  .search-result-info { padding: 10px 12px 14px; }
-  .search-result-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; line-height: 1.3; }
-  .search-result-year { font-size: 11px; color: var(--text2); margin-bottom: 10px; }
-  .add-btn {
-    width: 100%;
-    padding: 7px 0;
-    border-radius: 7px;
-    border: 1px solid rgba(124,111,247,0.4);
-    background: var(--accent-bg);
-    color: var(--accent2);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .add-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .add-btn.added { background: var(--green-bg); color: var(--green); border-color: rgba(76,175,133,0.4); cursor: default; }
-
-  /* Detail view */
-  .detail-header {
-    display: flex;
-    gap: 24px;
-    margin-bottom: 28px;
-    align-items: flex-start;
-  }
-  .detail-poster, .detail-poster-ph {
-    width: 140px;
-    aspect-ratio: 2/3;
-    border-radius: var(--radius);
-  }
-  .detail-poster-ph { font-size: 50px; }
-  .detail-info { flex: 1; }
-  .detail-title { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
-  .detail-meta { font-size: 13px; color: var(--text2); margin-bottom: 10px; display: flex; gap: 12px; flex-wrap: wrap; }
-  .detail-overview { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 14px; max-width: 640px; }
-  .detail-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-  .btn {
-    padding: 8px 18px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid transparent;
-    transition: all 0.15s;
-  }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-primary:hover { background: var(--accent2); }
-  .btn-secondary { background: var(--bg3); color: var(--text2); border-color: var(--border); }
-  .btn-secondary:hover { color: var(--text); border-color: var(--border2); }
-  .btn-danger { background: rgba(224,92,92,0.15); color: var(--red); border-color: rgba(224,92,92,0.3); }
-  .btn-danger:hover { background: var(--red); color: #fff; }
-
-  /* Season tabs */
-  .season-tabs { display: flex; gap: 4px; margin-bottom: 16px; flex-wrap: wrap; }
-  .season-tab {
-    padding: 6px 14px;
-    border-radius: 7px;
-    background: var(--bg3);
-    border: 1px solid var(--border);
-    color: var(--text2);
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .season-tab:hover { border-color: var(--border2); color: var(--text); }
-  .season-tab.active { background: var(--accent-bg); border-color: rgba(124,111,247,0.4); color: var(--accent2); }
-
-  /* Episode list */
-  .episode-list { display: flex; flex-direction: column; gap: 2px; }
-  .episode-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 12px 14px;
-    border-radius: var(--radius);
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    transition: border-color 0.15s;
-  }
-  .episode-item:hover { border-color: var(--border2); }
-  .episode-item.watched { opacity: 0.5; }
-  .episode-item.future { opacity: 0.5; }
-  .ep-num { font-size: 12px; color: var(--text3); min-width: 30px; font-variant-numeric: tabular-nums; }
-  .ep-title { flex: 1; font-size: 13px; font-weight: 500; }
-  .ep-date { font-size: 12px; color: var(--text2); white-space: nowrap; }
-  .ep-check {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 1.5px solid var(--border2);
-    background: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: transparent;
-    transition: all 0.15s;
-    flex-shrink: 0;
-  }
-  .ep-check:hover { border-color: var(--accent); color: var(--accent); }
-  .ep-check.checked { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .ep-check svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-
-  /* Empty states */
-  .empty-state {
-    text-align: center;
-    padding: 60px 20px;
-    color: var(--text3);
-  }
-  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
-  .empty-state h3 { font-size: 16px; color: var(--text2); margin-bottom: 6px; }
-  .empty-state p { font-size: 14px; }
-
-
-  /* Filters */
-  .filter-row { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
-  .filter-btn {
-    padding: 6px 14px;
-    border-radius: 20px;
-    border: 1px solid var(--border);
-    background: var(--bg2);
-    color: var(--text2);
-    font-size: 13px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .filter-btn:hover { border-color: var(--border2); color: var(--text); }
-  .filter-btn.active { background: var(--accent-bg); border-color: rgba(124,111,247,0.4); color: var(--accent2); }
-
-  /* Loading spinner */
-  .spinner {
-    display: inline-block;
-    width: 20px; height: 20px;
-    border: 2px solid var(--border2);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-    vertical-align: middle;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .loading-msg { color: var(--text2); font-size: 14px; padding: 16px 0; display: flex; align-items: center; gap: 10px; }
+  /* Settings */
+  .settings h2 { font-size: 18px; font-weight: 650; margin-bottom: 8px; padding-right: 36px; }
+  .settings p { font-size: 13px; color: var(--tx2); line-height: 1.6; margin-bottom: 16px; }
+  .field { display: block; margin-bottom: 12px; }
+  .field span { display: block; font-size: 11px; font-weight: 650; color: var(--tx3); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+  .field input { width: 100%; background: var(--s2); border: 1px solid var(--line2); color: var(--tx); padding: 10px 12px; border-radius: 9px; font: inherit; font-size: 14px; outline: 0; }
+  .field input:focus { border-color: rgba(139,124,255,.55); }
+  .settings .actions { margin-top: 18px; }
+  .sync-info { margin-top: 14px; font-size: 13px; color: var(--tx2); min-height: 20px; display: flex; align-items: center; gap: 8px; }
+  .settings .foot { font-size: 12px; color: var(--tx3); margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); line-height: 1.6; }
+  .settings .foot a { color: var(--ac2); text-decoration: none; }
 
   /* Toast */
-  .toast {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    background: var(--bg3);
-    border: 1px solid var(--border2);
-    color: var(--text);
-    padding: 12px 20px;
-    border-radius: var(--radius);
-    font-size: 14px;
-    z-index: 9999;
-    transform: translateY(80px);
-    opacity: 0;
-    transition: all 0.25s;
-    pointer-events: none;
-  }
-  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 120px); z-index: 200; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; background: var(--s3); border: 1px solid var(--line2); border-radius: 12px; font-size: 14px; box-shadow: 0 14px 44px rgba(0,0,0,.55); transition: transform .25s, opacity .25s; opacity: 0; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .toast.plain { padding-right: 18px; }
+  .toast button { color: var(--ac2); font-weight: 650; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+  .toast button:hover { background: var(--acbg); }
 
-  .mark-all-row {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 12px;
-    align-items: center;
-  }
-  .progress-text { font-size: 13px; color: var(--text2); margin-left: auto; }
-
-  @media (max-width: 700px) {
-    header { padding: 0 14px; gap: 12px; }
-    .search-bar { display: none; }
-    main { padding: 18px 14px; }
+  /* Phone */
+  @media (max-width: 640px) {
+    :root { --hdr: 56px; }
+    .top { gap: 8px; padding: 0 8px 0 14px; }
+    .search { display: none; }
+    .top.searching .search { display: flex; }
+    .top.searching .logo, .top.searching .sync-btn, .top.searching .activity { display: none; }
+    .top.searching .icon-btn .i-search { display: none; }
+    .top.searching .icon-btn .i-close { display: block; }
+    .mobile-only { display: grid !important; }
+    .sync-label, .activity-text { display: none; }
+    .sync-btn { padding: 0; width: 38px; height: 38px; justify-content: center; background: none; border: 0; }
+    .dot { width: 10px; height: 10px; }
+    main { padding: 14px 12px 96px; }
+    .tabs { width: 100%; margin-bottom: 16px; }
+    .tabs button { flex: 1; padding: 8px 4px; font-size: 13px; gap: 6px; }
+    .cards { grid-template-columns: 1fr; gap: 8px; }
+    .card { padding: 10px 12px 10px 10px; gap: 12px; }
+    .card .poster { width: 54px; height: 81px; }
+    .tiles { grid-template-columns: repeat(3, 1fr); gap: 16px 10px; }
+    .tile-add { width: 32px; height: 32px; right: 6px; bottom: 6px; }
+    .overlay { padding: 0; }
+    .sheet, .sheet-lg, .sheet-sm { border-radius: 0; min-height: 100%; border: 0; max-width: none; }
+    .hero { padding: 58px 16px 18px; gap: 16px; }
+    .hero .poster { width: 100px; }
+    .hero h2 { font-size: 21px; padding-right: 0; }
+    .close { top: 10px; right: 10px; }
+    .pad { padding: 58px 18px 24px; }
+    .next-box { margin: 0 12px 16px; }
+    .seasons { padding: 0 12px 2px; }
+    .season-bar { padding: 14px 14px 6px; }
+    .eps { padding: 0 2px 32px; }
+    .ep { padding: 12px 10px; gap: 10px; }
   }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="logo" onclick="showView('series')" style="cursor:pointer">TV<span>tracker</span></div>
-    <div class="search-bar">
-      <span class="search-icon">⌕</span>
-      <input type="text" placeholder="Search for series…" id="header-search">
-    </div>
-    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
-      <div id="sync-status" style="font-size:12px;color:var(--text3)"></div>
-      <button onclick="openSyncModal()" style="background:var(--bg3);border:1px solid var(--border2);color:var(--text2);padding:6px 14px;border-radius:8px;font-size:13px;cursor:pointer;transition:all 0.15s" id="sync-btn">⇅ Sync</button>
-    </div>
-  </header>
+<header class="top" id="top">
+  <button class="logo" data-act="home">TV<span>tracker</span></button>
+  <label class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="search" type="search" placeholder="Search shows to add…" autocomplete="off" spellcheck="false">
+  </label>
+  <div class="top-actions">
+    <span class="activity" id="activity" hidden><span class="spin"></span><span class="activity-text" id="activity-text"></span></span>
+    <button class="icon-btn mobile-only" data-act="search-toggle" aria-label="Search">
+      <svg class="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <button class="sync-btn" data-act="settings" id="sync-btn" title="Sync settings"><span class="dot" id="sync-dot"></span><span class="sync-label" id="sync-label">Sync</span></button>
+  </div>
+</header>
 
-  <main>
-    <!-- My Series -->
-    <div class="view active" id="view-series">
-      <div class="filter-row">
-        <button class="filter-btn active" data-filter="watch-now">Watch now</button>
-        <button class="filter-btn" data-filter="coming-soon">Coming soon</button>
-        <button class="filter-btn" data-filter="all-caught-up">All caught up</button>
-        <div id="last-refresh-info" style="margin-left:auto;font-size:12px;color:var(--text3);display:none">Last updated <span id="last-refresh-time"></span> · <span id="last-refresh-count"></span> series</div>
-      </div>
-      <div id="refresh-status" style="display:none;font-size:13px;color:var(--text2);align-items:center;gap:8px"></div>
-      <div class="series-grid" id="series-grid"></div>
-    </div>
+<main>
+  <section id="home">
+    <nav class="tabs" id="tabs">
+      <button data-act="tab" data-tab="next">Up next <span class="count"></span></button>
+      <button data-act="tab" data-tab="upcoming">Upcoming <span class="count"></span></button>
+      <button data-act="tab" data-tab="done">Caught up <span class="count"></span></button>
+    </nav>
+    <div id="list"></div>
+  </section>
+  <section id="results" hidden></section>
+</main>
 
-    <!-- Add Series -->
-    <div class="view" id="view-add">
-      <div id="add-search-results"></div>
+<div class="overlay" id="detail" hidden><div class="sheet sheet-lg" id="detail-sheet"></div></div>
+<div class="overlay" id="preview" hidden><div class="sheet" id="preview-sheet"></div></div>
+<div class="overlay" id="settings" hidden>
+  <div class="sheet sheet-sm"><div class="pad settings">
+    <button class="close" data-act="close" data-ov="settings" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>Sync with GitHub Gist</h2>
+    <p>Keep your list in sync across browsers using a private Gist. You need a GitHub token with the <b>gist</b> scope and the ID of the Gist. Both are stored only in this browser.</p>
+    <label class="field"><span>GitHub token</span><input id="s-token" type="password" placeholder="ghp_…" autocomplete="off"></label>
+    <label class="field"><span>Gist ID or URL</span><input id="s-gist" type="text" placeholder="a1b2c3d4e5…" autocomplete="off" spellcheck="false"></label>
+    <div class="actions">
+      <button class="btn primary" data-act="save-sync">Save &amp; sync now</button>
+      <button class="btn" data-act="backup">Download backup</button>
+      <button class="btn" data-act="reload-data">Reload show data</button>
     </div>
-
-  </main>
+    <div class="sync-info" id="sync-info"></div>
+    <div class="foot">
+      Your data is saved as <b>tvtracker-v2.json</b> in the Gist. The old <b>tvtracker.json</b> is left untouched as a backup.<br>
+      <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=TV%20Tracker" target="_blank" rel="noopener">Create a token ↗</a> ·
+      <a href="https://gist.github.com" target="_blank" rel="noopener">Create a Gist ↗</a> ·
+      <button class="link-btn" style="color:var(--rd);font-size:12px" data-act="clear-sync">Forget sync settings</button>
+    </div>
+  </div></div>
 </div>
-
 <div class="toast" id="toast"></div>
 
-<!-- Detail Modal -->
-<div id="detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:900;align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px">
-  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);width:100%;max-width:860px;margin:0 auto;position:relative">
-    <button onclick="closeDetail()" style="position:absolute;top:14px;right:16px;background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;line-height:1;z-index:1">×</button>
-    <div id="detail-content" style="padding:28px"></div>
-  </div>
-</div>
-
-<!-- Series Preview Modal -->
-<div id="preview-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center">
-  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);width:100%;max-width:520px;margin:0 16px;max-height:90vh;overflow-y:auto">
-    <div id="preview-content"></div>
-  </div>
-</div>
-
-<!-- Sync Modal -->
-<div id="sync-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center">
-  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:28px;width:100%;max-width:460px;margin:0 16px">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
-      <div style="font-size:16px;font-weight:600">GitHub Gist Sync</div>
-      <button onclick="closeSyncModal()" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;line-height:1">×</button>
-    </div>
-    <div style="font-size:13px;color:var(--text2);margin-bottom:18px;line-height:1.6">
-      Sync your data across computers using a private GitHub Gist.<br>
-      You need a <b style="color:var(--text)">GitHub Personal Access Token</b> with the <code style="background:var(--bg3);padding:1px 5px;border-radius:4px">gist</code> scope, and a <b style="color:var(--text)">Gist ID</b>.
-    </div>
-    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
-      <div>
-        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px">GitHub Token</div>
-        <input id="sync-token-input" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
-          style="width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:9px 14px;border-radius:8px;font-size:13px;outline:none">
-      </div>
-      <div>
-        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px">Gist ID</div>
-        <input id="sync-gist-input" type="text" placeholder="e.g. a1b2c3d4e5f6..."
-          style="width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:9px 14px;border-radius:8px;font-size:13px;outline:none">
-      </div>
-    </div>
-    <div style="font-size:12px;color:var(--text3);margin-bottom:18px">
-      Token and Gist ID are stored locally in this browser only.
-      <a href="https://github.com/settings/tokens/new?scopes=gist&description=TVTracker" target="_blank"
-        style="color:var(--accent2);text-decoration:none"> Create a token ↗</a> ·
-      <a href="https://gist.github.com" target="_blank" style="color:var(--accent2);text-decoration:none">Create a Gist ↗</a>
-    </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button onclick="pullFromGist()" style="background:var(--bg3);border:1px solid var(--border2);color:var(--text2);padding:9px 18px;border-radius:8px;font-size:13px;cursor:pointer">Pull from Gist</button>
-      <button onclick="clearSyncSettings()" style="background:none;border:none;color:var(--red);font-size:13px;cursor:pointer;margin-left:auto">Clear settings</button>
-    </div>
-    <div id="sync-modal-status" style="margin-top:14px;font-size:13px;min-height:20px"></div>
-  </div>
-</div>
-
 <script>
-// ─── Storage ─────────────────────────────────────────────────────────────────
-const DB = {
-  load() { try { return JSON.parse(localStorage.getItem('tvtracker') || '{"series":{}}'); } catch { return {series:{}}; } },
-  save(data) { localStorage.setItem('tvtracker', JSON.stringify(data)); },
-  get() { return this._d || (this._d = this.load()); },
-  flush() { this.save(this._d); }
+'use strict';
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+const DAY = 864e5;
+const $ = (s, r = document) => r.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
+const pad = n => String(n).padStart(2, '0');
+const epKey = ep => ep.s + '-' + ep.e;
+const epTag = ep => `S${pad(ep.s)}E${pad(ep.e)}`;
+const byOrder = (a, b) => a.s - b.s || a.e - b.e;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const _parser = new DOMParser();
+const stripHtml = h => h ? (_parser.parseFromString(h, 'text/html').body.textContent || '').trim() : '';
+
+const I = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 
-// ─── TVmaze API ───────────────────────────────────────────────────────────────
-const API = {
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn('localStorage', e); } },
+};
+const K = { user: 'tvt2.user', sync: 'tvt2.sync', upd: 'tvt2.updCheck', tab: 'tvt2.tab', old: 'tvtracker', token: 'tvtracker_gh_token', gist: 'tvtracker_gh_gist' };
+
+// ─── Time (everything shown in the browser's own time zone) ──────────────────
+function clock() { const now = Date.now(); const t = new Date(now); t.setHours(0, 0, 0, 0); return { now, today: t.getTime() }; }
+function localDay(dateStr) { const [y, m, d] = dateStr.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }
+// Moment an episode becomes available: exact airstamp when the time is known, else local midnight of the air date
+function airTime(ep) { return ep.timed && ep.stamp ? ep.stamp : ep.date ? localDay(ep.date) : null; }
+function isAired(ep, clk) {
+  if (ep.timed && ep.stamp) return clk.now >= ep.stamp;
+  return ep.date ? localDay(ep.date) <= clk.today : false;
+}
+const fmtTime = ts => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const fmtDate = (ts, opts = {}) => new Date(ts).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...opts });
+const weekday = ts => new Date(ts).toLocaleDateString('en-GB', { weekday: 'long' });
+function dayDiff(ts, clk) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return Math.round((d.getTime() - clk.today) / DAY); }
+function relDay(ts, clk) {
+  const n = dayDiff(ts, clk);
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n === -1) return 'Yesterday';
+  if (n > 1 && n < 7) return weekday(ts);
+  const sameYear = new Date(ts).getFullYear() === new Date(clk.now).getFullYear();
+  return fmtDate(ts, sameYear ? {} : { year: 'numeric' });
+}
+function whenText(ep, clk) {
+  const t = airTime(ep);
+  if (t == null) return 'Date to be announced';
+  return ep.timed && ep.stamp ? `${relDay(t, clk)} · ${fmtTime(t)}` : relDay(t, clk);
+}
+function inDays(ep, clk) {
+  const t = airTime(ep); if (t == null) return '';
+  const n = dayDiff(t, clk);
+  return n > 1 ? `in ${n} days` : '';
+}
+
+// ─── Show cache (TVmaze data, per browser, IndexedDB) ────────────────────────
+const Cache = {
+  db: null, map: {},
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('tvtracker', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('shows', { keyPath: 'id' });
+      r.onsuccess = () => res(this.db = r.result);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async load() {
+    try {
+      await this.open();
+      const all = await new Promise((res, rej) => {
+        const q = this.db.transaction('shows').objectStore('shows').getAll();
+        q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+      });
+      for (const s of all) this.map[s.id] = s;
+    } catch (e) { console.warn('IndexedDB unavailable, show data will not be cached', e); }
+  },
+  put(s) {
+    this.map[s.id] = s;
+    try { this.db?.transaction('shows', 'readwrite').objectStore('shows').put(s); } catch (e) { console.warn(e); }
+  },
+  del(id) {
+    delete this.map[id];
+    try { this.db?.transaction('shows', 'readwrite').objectStore('shows').delete(id); } catch (e) { console.warn(e); }
+  },
+};
+
+// ─── TVmaze ──────────────────────────────────────────────────────────────────
+const TV = {
   base: 'https://api.tvmaze.com',
-
-  async search(q) {
-    const r = await fetch(`${this.base}/search/shows?q=${encodeURIComponent(q)}`);
-    const d = await r.json();
-    return d || [];
+  async get(path, tries = 4) {
+    const r = await fetch(this.base + path);
+    if (r.status === 429 && tries > 1) { await sleep(2000); return this.get(path, tries - 1); }
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('TVmaze error ' + r.status);
+    return r.json();
   },
-
-  async details(id) {
-    const r = await fetch(`${this.base}/shows/${id}`);
-    return await r.json();
-  },
-
-  async episodes(id) {
-    const r = await fetch(`${this.base}/shows/${id}/episodes`);
-    return await r.json();
-  },
-
-  stripHtml(html) {
-    if (!html) return '';
-    return html.replace(/<[^>]+>/g, '');
-  },
-
-  poster(show) {
-    return show?.image?.medium || show?.image?.original || null;
-  }
+  search(q) { return this.get('/search/shows?q=' + encodeURIComponent(q)); },
+  async show(id) { const d = await this.get(`/shows/${id}?embed=episodes`); return d && normalizeShow(d); },
+  updates() { return this.get('/updates/shows?since=week'); },
 };
 
-// ─── Utilities ────────────────────────────────────────────────────────────────
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2600);
+function normalizeShow(d) {
+  const episodes = (d._embedded?.episodes || [])
+    .filter(e => e.season != null && e.number != null)
+    .map(e => ({
+      id: e.id, s: e.season, e: e.number, name: e.name || '',
+      date: e.airdate || null, stamp: e.airstamp ? Date.parse(e.airstamp) : null, timed: !!e.airtime,
+      runtime: e.runtime || null, summary: stripHtml(e.summary),
+    }))
+    .sort(byOrder);
+  return {
+    id: String(d.id), name: d.name || 'Untitled',
+    year: d.premiered?.slice(0, 4) || '', ended: d.ended?.slice(0, 4) || '',
+    status: d.status || '', network: d.network?.name || d.webChannel?.name || '',
+    genres: d.genres || [], image: d.image?.medium || null, imageLarge: d.image?.original || d.image?.medium || null,
+    summary: stripHtml(d.summary), updated: d.updated || 0, fetchedAt: Date.now(), episodes,
+  };
 }
 
-function fmt(dateStr) {
-  if (!dateStr) return '—';
-  const d = new Date(dateStr + 'T12:00:00Z');
-  if (isNaN(d)) return dateStr;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+// ─── User data (this is what gets synced) ───────────────────────────────────
+// { version: 2, updatedAt, shows: { [id]: { addedAt, updatedAt, watched: { "S-E": 1 } } }, removed: { [id]: ts } }
+const emptyUser = () => ({ version: 2, updatedAt: 0, shows: {}, removed: {} });
+function normalizeUser(r) {
+  const u = { version: 2, updatedAt: r?.updatedAt || 0, shows: {}, removed: { ...(r?.removed || {}) } };
+  for (const [id, s] of Object.entries(r?.shows || {})) u.shows[id] = { addedAt: s.addedAt || 0, updatedAt: s.updatedAt || 0, watched: s.watched || {} };
+  return u;
+}
+let user = null;
+let syncMeta = LS.get(K.sync, { dirty: false, syncedAt: 0, lastSync: 0, rev: 0 });
+const saveUser = () => LS.set(K.user, user);
+const saveSyncMeta = () => LS.set(K.sync, syncMeta);
+
+function touch(id) {
+  const t = Date.now();
+  if (id && user.shows[id]) user.shows[id].updatedAt = t;
+  user.updatedAt = t;
+  saveUser();
+  syncMeta.dirty = true; syncMeta.rev = (syncMeta.rev || 0) + 1; saveSyncMeta();
+  Sync.schedule();
+  scheduleRender();
 }
 
-function daysUntil(dateStr) {
-  if (!dateStr) return null;
-  const now = new Date(); now.setHours(0,0,0,0);
-  const d = new Date(dateStr + 'T00:00:00'); d.setHours(0,0,0,0);
-  return Math.round((d - now) / 86400000);
+// Old (v1) format: { series: { id: { name, seasons: { n: [ep] }, watched: { n: { ep: true } }, lastActivity, ... } } }
+function fromV1(old) {
+  const u = emptyUser(); u.updatedAt = Date.now();
+  const seeds = [];
+  for (const [id, s] of Object.entries(old?.series || {})) {
+    const watched = {};
+    for (const [sn, eps] of Object.entries(s.watched || {}))
+      for (const [en, v] of Object.entries(eps || {})) if (v) watched[`${sn}-${en}`] = 1;
+    u.shows[id] = { addedAt: s.lastActivity || 0, updatedAt: s.lastActivity || 0, watched };
+    const episodes = [];
+    for (const eps of Object.values(s.seasons || {}))
+      for (const ep of eps) episodes.push({ id: null, s: ep.season, e: ep.ep_num, name: ep.name || '', date: ep.air_date || null, stamp: null, timed: false, runtime: null, summary: ep.overview || '' });
+    episodes.sort(byOrder);
+    // Temporary data so the list shows immediately; fetchedAt 0 makes it refetch from TVmaze
+    seeds.push({ id: String(id), name: s.name || 'Untitled', year: s.year || '', ended: '', status: s.showStatus || '', network: s.network || '', genres: [], image: s.posterUrl || null, imageLarge: s.posterUrl || null, summary: s.overview || '', updated: 0, fetchedAt: 0, episodes });
+  }
+  return { user: u, seeds };
+}
+const seedCache = s => { if (!Cache.map[s.id]) Cache.put(s); };
+
+function mergeUsers(a, b) {
+  const out = { version: 2, updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0), shows: {}, removed: { ...b.removed } };
+  for (const [id, t] of Object.entries(a.removed || {})) out.removed[id] = Math.max(t, out.removed[id] || 0);
+  for (const id of new Set([...Object.keys(a.shows), ...Object.keys(b.shows)])) {
+    const x = a.shows[id], y = b.shows[id];
+    const pick = !x ? y : !y ? x : (x.updatedAt || 0) >= (y.updatedAt || 0) ? x : y;
+    if ((out.removed[id] || 0) > (pick.updatedAt || 0)) continue;
+    out.shows[id] = pick; delete out.removed[id];
+  }
+  return out;
 }
 
-function checkmark() {
-  return `<svg viewBox="0 0 14 14"><polyline points="2,7 6,11 12,3"/></svg>`;
+// ─── GitHub Gist sync ───────────────────────────────────────────────────────
+const FILE = 'tvtracker-v2.json', OLD_FILE = 'tvtracker.json';
+function ghError(status) {
+  if (status === 401) return 'GitHub rejected the token (401). Check that it is correct and not expired.';
+  if (status === 404) return 'Gist not found (404). Check the Gist ID and that the token has the gist scope.';
+  if (status === 403) return 'GitHub refused access or rate-limited the request (403).';
+  return 'GitHub error ' + status;
 }
+const Sync = {
+  state: 'off', error: '', timer: null, running: null, again: false,
+  token: () => (localStorage.getItem(K.token) || '').trim(),
+  gist: () => (localStorage.getItem(K.gist) || '').trim(),
+  configured() { return !!(this.token() && this.gist()); },
+  url() { return `https://api.github.com/gists/${encodeURIComponent(this.gist())}`; },
+  headers() { return { Authorization: `Bearer ${this.token()}`, Accept: 'application/vnd.github+json' }; },
 
-// ─── Navigation ───────────────────────────────────────────────────────────────
-let currentView = 'series';
-function showView(name) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById('view-' + name).classList.add('active');
-  currentView = name;
-  if (name === 'series') renderSeriesList();
-}
+  async fetchGist() {
+    const r = await fetch(this.url(), { headers: this.headers(), cache: 'no-store' });
+    if (!r.ok) throw new Error(ghError(r.status));
+    return r.json();
+  },
+  async readFile(g, name) {
+    const f = g.files?.[name];
+    if (!f) return null;
+    let text = f.content;
+    if (f.truncated) { // GitHub cuts files over ~1 MB from the API response
+      const r = await fetch(f.raw_url, { cache: 'no-store' });
+      if (!r.ok) throw new Error('Could not read ' + name);
+      text = await r.text();
+    }
+    return JSON.parse(text);
+  },
+  async write(data, keepalive = false) {
+    const body = JSON.stringify({ files: { [FILE]: { content: JSON.stringify(data) } } });
+    const r = await fetch(this.url(), {
+      method: 'PATCH', headers: { ...this.headers(), 'Content-Type': 'application/json' }, body,
+      keepalive: keepalive && body.length < 60000,
+    });
+    if (!r.ok) throw new Error(ghError(r.status));
+  },
 
-// ─── Series helpers ─────────────────────────────────────────────────────────
-function posterHtml(url, imgCls, phCls, phSize) {
-  return url
-    ? `<img class="poster ${imgCls}" src="${url}" loading="lazy">`
-    : `<div class="poster-ph ${phCls}" style="font-size:${phSize||'22px'}">📺</div>`;
-}
-
-function totalEpCount(s) {
-  if (!s.seasons) return s.episodeCount || 0;
-  return Object.values(s.seasons).reduce((t, eps) => t + eps.length, 0);
-}
-
-function watchedCount(s) {
-  if (!s.watched) return 0;
-  return Object.values(s.watched).reduce((t, eps) => t + Object.values(eps).filter(Boolean).length, 0);
-}
-
-const STREAMING_NETWORKS = ['netflix', 'apple tv'];
-function isStreaming(s) {
-  return STREAMING_NETWORKS.includes((s.network || '').toLowerCase());
-}
-
-function nextUnwatched(s) {
-  if (!s.seasons) return null;
-  const streaming = isStreaming(s);
-  const sNums = Object.keys(s.seasons).map(Number).sort((a,b)=>a-b);
-  for (const sn of sNums) {
-    const eps = s.seasons[sn];
-    for (const ep of eps) {
-      if (!s.watched?.[sn]?.[ep.ep_num]) {
-        // For streaming networks, treat today's episodes as aired; otherwise only include past episodes
-        if (!ep.air_date) return ep;
-        const d = new Date(ep.air_date+'T00:00:00'); d.setHours(0,0,0,0);
-        const today = new Date(); today.setHours(0,0,0,0);
-        if (streaming ? d <= today : d < today) return ep;
+  // Batch quick clicks into one sync
+  schedule() {
+    if (!this.configured()) return;
+    clearTimeout(this.timer);
+    this.setState('pending');
+    this.timer = setTimeout(() => this.run(), 1500);
+  },
+  run() {
+    clearTimeout(this.timer); this.timer = null;
+    if (!this.configured()) { this.setState('off'); return Promise.resolve(); }
+    if (this.running) { this.again = true; return this.running; }
+    this.running = this._sync().finally(() => {
+      this.running = null;
+      if (this.again) { this.again = false; this.run(); }
+    });
+    return this.running;
+  },
+  async _sync() {
+    this.setState('syncing');
+    try {
+      const g = await this.fetchGist();
+      let remote = await this.readFile(g, FILE), migrated = false;
+      if (!remote) {
+        const old = await this.readFile(g, OLD_FILE);
+        if (old) { const m = fromV1(old); remote = m.user; m.seeds.forEach(seedCache); migrated = true; }
       }
+      if (remote) remote = normalizeUser(remote);
+      const rev = syncMeta.rev || 0;
+      if (remote) {
+        if (!syncMeta.dirty) {
+          // Nothing changed here: take the Gist's copy (unless it looks older than what we last synced)
+          if (remote.updatedAt >= (syncMeta.syncedAt || 0)) user = remote;
+        } else if (remote.updatedAt > (syncMeta.syncedAt || 0)) {
+          // Both sides changed: merge show by show, newest wins
+          user = mergeUsers(user, remote);
+        }
+        saveUser();
+      }
+      if (!remote || migrated || syncMeta.dirty) await this.write(user);
+      syncMeta.syncedAt = user.updatedAt;
+      syncMeta.lastSync = Date.now();
+      if ((syncMeta.rev || 0) === rev) syncMeta.dirty = false;
+      saveSyncMeta();
+      this.error = '';
+      this.setState(syncMeta.dirty ? 'pending' : 'ok');
+      scheduleRender();
+      if (Object.keys(user.shows).some(id => !Cache.map[id]?.fetchedAt)) refreshShows();
+    } catch (e) {
+      console.warn('Sync failed', e);
+      this.error = e.message || 'Sync failed';
+      this.setState('error');
     }
-  }
-  return null;
+  },
+  // Page is being hidden or closed: send pending changes right away
+  flush() {
+    if (!this.timer || !this.configured()) return;
+    clearTimeout(this.timer); this.timer = null;
+    const rev = syncMeta.rev, snapshot = user;
+    this.write(snapshot, true).then(() => {
+      if (syncMeta.rev === rev) { syncMeta.dirty = false; syncMeta.syncedAt = snapshot.updatedAt; syncMeta.lastSync = Date.now(); saveSyncMeta(); this.setState('ok'); }
+    }).catch(() => this.schedule());
+  },
+  setState(s) {
+    this.state = s;
+    $('#sync-dot').className = 'dot ' + s;
+    const label = { off: 'Sync off', pending: 'Syncing', syncing: 'Syncing', ok: 'Synced', error: 'Sync error' }[s];
+    $('#sync-label').textContent = label;
+    $('#sync-btn').title = s === 'error' ? this.error : label;
+    renderSyncInfo();
+  },
+};
+
+function renderSyncInfo() {
+  const el = $('#sync-info'); if (!el) return;
+  const s = Sync.state;
+  if (s === 'off') el.innerHTML = `<span class="dot off"></span>Sync is off: your list is stored only in this browser.`;
+  else if (s === 'error') el.innerHTML = `<span class="dot error"></span><span style="color:var(--rd)">${esc(Sync.error)}</span>`;
+  else if (s === 'ok') el.innerHTML = `<span class="dot ok"></span>Synced ${syncMeta.lastSync ? esc(relDay(syncMeta.lastSync, clock()).toLowerCase() + ' at ' + fmtTime(syncMeta.lastSync)) : ''}`;
+  else el.innerHTML = `<span class="spin"></span>Syncing…`;
 }
 
-function nextEpisode(s) {
-  if (!s.seasons) return null;
-  const streaming = isStreaming(s);
-  const sNums = Object.keys(s.seasons).map(Number).sort((a,b)=>a-b);
-  const today = new Date(); today.setHours(0,0,0,0);
-  for (const sn of sNums) {
-    for (const ep of s.seasons[sn]) {
-      if (!ep.air_date) continue;
-      const d = new Date(ep.air_date+'T00:00:00'); d.setHours(0,0,0,0);
-      // For streaming, today counts as aired so future starts tomorrow; otherwise today is still future
-      const isFuture = streaming ? d > today : d >= today;
-      if (isFuture && !s.watched?.[sn]?.[ep.ep_num]) return ep;
-    }
-  }
-  return null;
-}
-
-function lastWatchedEpisode(s) {
-  if (!s.seasons || !s.watched) return null;
-  const sNums = Object.keys(s.seasons).map(Number).sort((a,b)=>b-a);
-  for (const sn of sNums) {
-    const eps = [...(s.seasons[sn] || [])].reverse();
-    for (const ep of eps) {
-      if (s.watched[sn]?.[ep.ep_num]) return ep;
-    }
-  }
-  return null;
-}
-
-// ─── Series List ──────────────────────────────────────────────────────────────
-function epTag(ep) {
-  return `S${String(ep.season||1).padStart(2,'0')}E${String(ep.ep_num||1).padStart(2,'0')}`;
-}
-
-function epToggleBtn(seriesId, ep, isWatched, label) {
-  const icon = `<svg viewBox="0 0 14 14" style="width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><polyline points="2,7 6,11 12,3"/></svg>`;
-  const style = isWatched
-    ? `background:var(--bg4);border:1px solid var(--border2);color:var(--text2)`
-    : `background:var(--accent-bg);border:1px solid rgba(124,111,247,0.35);color:var(--accent2)`;
-  return `<button title="${label}" style="flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;cursor:pointer;${style};transition:all 0.15s"
-    onclick="event.stopPropagation();toggleEp('${seriesId}',${ep.season},${ep.ep_num})">${icon}</button>`;
-}
-
-
-let currentFilter = 'watch-now';
-
-document.querySelectorAll('.filter-btn').forEach(b => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('.filter-btn').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    currentFilter = b.dataset.filter;
-    renderSeriesList();
+// ─── Refreshing show data (fast: only what changed) ─────────────────────────
+let refreshing = null, refreshAgain = false;
+function refreshShows(mode = 'auto') {
+  if (refreshing) { refreshAgain = true; return refreshing; }
+  refreshing = doRefresh(mode).finally(() => {
+    refreshing = null;
+    if (refreshAgain) { refreshAgain = false; refreshShows(); }
   });
-});
-
-function getSeriesGroup(s) {
-  const nextUp = nextUnwatched(s);
-  if (nextUp) return 'watch-now';
-  const nextFut = nextEpisode(s);
-  if (nextFut) return 'coming-soon';
-  return 'all-caught-up';
+  return refreshing;
+}
+async function doRefresh(mode) {
+  const ids = Object.keys(user.shows);
+  const now = Date.now();
+  const need = new Set(mode === 'all' ? ids : ids.filter(id => !Cache.map[id]?.fetchedAt));
+  if (mode !== 'all' && ids.length && now - LS.get(K.upd, 0) > 2 * 3600e3) {
+    try {
+      // One request tells us which shows changed on TVmaze in the last week
+      const upd = await TV.updates() || {};
+      for (const id of ids) {
+        const c = Cache.map[id];
+        if (!c?.fetchedAt) continue;
+        if ((upd[id] || 0) > (c.updated || 0)) need.add(id);
+        else if (now - c.fetchedAt > 6 * DAY && c.status !== 'Ended') need.add(id);
+      }
+      LS.set(K.upd, now);
+    } catch (e) { console.warn('Could not check TVmaze updates', e); }
+  }
+  const list = [...need];
+  if (!list.length) return;
+  let done = 0;
+  const show = () => setActivity(`Updating ${done + 1 > list.length ? list.length : done + 1} of ${list.length}…`);
+  show();
+  await pool(list, 4, async id => {
+    try { const s = await TV.show(id); if (s) Cache.put(s); }
+    catch (e) { console.warn('Failed to update show', id, e); }
+    done++; show(); scheduleRender();
+  });
+  setActivity('');
+}
+async function pool(items, n, fn) {
+  const q = [...items];
+  await Promise.all(Array.from({ length: Math.min(n, q.length) }, async () => { while (q.length) await fn(q.shift()); }));
+}
+function setActivity(text) {
+  $('#activity').hidden = !text;
+  $('#activity-text').textContent = text;
 }
 
-function renderSeriesList() {
-  const db = DB.get();
-  const all = Object.values(db.series);
-  const filtered = all.filter(s => getSeriesGroup(s) === currentFilter);
-
-  filtered.sort((a, b) => {
-    const today = new Date(); today.setHours(0,0,0,0);
-
-    const unwatchedA = nextUnwatched(a);  // already aired, not watched
-    const unwatchedB = nextUnwatched(b);
-    const dateA = unwatchedA?.air_date || nextEpisode(a)?.air_date || null;
-    const dateB = unwatchedB?.air_date || nextEpisode(b)?.air_date || null;
-
-    const availA = !!unwatchedA;
-    const availB = !!unwatchedB;
-
-    // Group 1: has an available (aired) unwatched episode
-    // Group 2: next unwatched is a future episode
-    // Group 3: no unwatched episodes / no date info
-    const groupA = availA ? 0 : (dateA ? 1 : 2);
-    const groupB = availB ? 0 : (dateB ? 1 : 2);
-
-    if (groupA !== groupB) return groupA - groupB;
-
-    // Within group 0 (available): most recent air date first
-    if (groupA === 0) {
-      const da = unwatchedA.air_date || '';
-      const db2 = unwatchedB.air_date || '';
-      return da < db2 ? 1 : da > db2 ? -1 : 0;
-    }
-
-    // Within group 1 (future): soonest first
-    if (groupA === 1) {
-      return dateA < dateB ? -1 : dateA > dateB ? 1 : 0;
-    }
-
-    // Within group 2 (all caught up): oldest last watched episode first
-    const lastA = lastWatchedEpisode(a)?.air_date || '';
-    const lastB = lastWatchedEpisode(b)?.air_date || '';
-    return lastA < lastB ? -1 : lastA > lastB ? 1 : 0;
-  });
-
-  if (!filtered.length) {
-    document.getElementById('series-grid').innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">📺</div><h3>Nothing here yet</h3><p>Add some series to get started.</p></div>`;
-    return;
+// ─── Derived state per show ─────────────────────────────────────────────────
+function derive(id, clk) {
+  const show = Cache.map[id];
+  const w = user.shows[id]?.watched || {};
+  const eps = show?.episodes || [];
+  let aired = 0, watched = 0, watchedAired = 0, toWatch = 0, nextUp = null, nextFuture = null, last = null;
+  for (const ep of eps) {
+    const isW = !!w[epKey(ep)], a = isAired(ep, clk);
+    if (a) aired++;
+    if (isW) { watched++; last = ep; if (a) watchedAired++; }
+    else if (a) { toWatch++; if (!nextUp) nextUp = ep; }
+    else if (!nextFuture) nextFuture = ep;
   }
+  const group = nextUp ? 'next' : nextFuture ? 'upcoming' : 'done';
+  return { id, show, w, eps, aired, watched, watchedAired, toWatch, nextUp, nextFuture, last, group };
+}
 
-  document.getElementById('series-grid').innerHTML = filtered.map(s => {
-    const tot = totalEpCount(s);
-    const w = watchedCount(s);
-    const today = new Date(); today.setHours(0,0,0,0);
-    const aired = Object.values(s.seasons || {}).reduce((sum, eps) => {
-      return sum + eps.filter(ep => ep.air_date && new Date(ep.air_date+'T00:00:00') <= today).length;
-    }, 0);
-    const pct = aired ? Math.round(100*w/aired) : 0;
-    const nextFuture = nextEpisode(s);
-    const days = nextFuture ? daysUntil(nextFuture.air_date) : null;
-    let badge = '';
-    if (days !== null && (isStreaming(s) ? days >= 1 : days >= 0) && days <= 3) badge = `<span class="pill amber" style="font-size:10px">New ep soon</span>`;
-    else if (!nextUnwatched(s) && aired > 0) badge = `<span class="pill green" style="font-size:10px">Up to date</span>`;
+function scheduleText(d) {
+  const s = d.show;
+  if (s.status === 'Ended') return '';
+  let ref = d.nextFuture?.timed && d.nextFuture.stamp ? d.nextFuture : null;
+  if (!ref) for (let i = d.eps.length - 1; i >= 0; i--) if (d.eps[i].timed && d.eps[i].stamp) { ref = d.eps[i]; break; }
+  if (!ref) return '';
+  return `${weekday(ref.stamp)}s at ${fmtTime(ref.stamp)}`;
+}
+const subLine = d => [d.show.network, scheduleText(d)].filter(Boolean).join(' · ');
+function yearsText(s) {
+  if (!s.year) return '';
+  if (s.status === 'Ended') return s.ended && s.ended !== s.year ? `${s.year}–${s.ended}` : s.year;
+  return `${s.year}–`;
+}
+function statusBadge(status) {
+  if (status === 'Ended') return `<span class="badge mute">Ended</span>`;
+  if (status === 'To Be Determined') return `<span class="badge am">Renewal TBD</span>`;
+  if (status === 'In Development') return `<span class="badge ac">In development</span>`;
+  return '';
+}
+function poster(url, name, large) {
+  if (url) return `<img class="poster" src="${esc(url)}" alt="" loading="${large ? 'eager' : 'lazy'}" decoding="async">`;
+  const ini = (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  return `<div class="poster ph">${esc(ini)}</div>`;
+}
+const emptyHtml = (title, text, icon = '📺') => `<div class="empty"><div class="icon">${icon}</div><h3>${esc(title)}</h3><p>${text}</p></div>`;
 
-    const lastWatched = lastWatchedEpisode(s);
-    const nextUp = nextUnwatched(s);
-    const nextUpOrFuture = nextUp || nextFuture;
-    const isFutureEp = !nextUp && !!nextFuture;
+// ─── Home ───────────────────────────────────────────────────────────────────
+let tab = LS.get(K.tab, 'next');
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    renderHome();
+    if (detail.id && !$('#detail').hidden) renderDetail();
+  });
+}
 
-    const lastLine = lastWatched
-      ? `<div style="min-width:0;display:flex;align-items:center;gap:6px">
-           <div style="min-width:0;flex:1">
-             <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Last watched</div>
-             <div style="font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${epTag(lastWatched)}${lastWatched.name ? ' · '+lastWatched.name : ''}${lastWatched.air_date ? ' · '+fmt(lastWatched.air_date) : ''}</div>
-           </div>
-           ${epToggleBtn(s.id, lastWatched, true, 'Mark as unwatched')}
-         </div>`
-      : `<div style="min-width:0"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Last watched</div><div style="font-size:12px;color:var(--text3)">Not started</div></div>`;
+function renderHome() {
+  const clk = clock();
+  const ids = Object.keys(user.shows);
+  const all = ids.map(id => derive(id, clk));
+  const ready = all.filter(d => d.show);
+  const loading = all.length - ready.length;
+  const g = { next: [], upcoming: [], done: [] };
+  for (const d of ready) g[d.group].push(d);
 
-    const nextLine = nextUpOrFuture
-      ? `<div style="min-width:0;display:flex;align-items:center;gap:6px">
-           <div style="min-width:0;flex:1">
-             <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Next to watch</div>
-             <div style="font-size:12px;color:${isFutureEp ? 'var(--amber)' : 'var(--accent2)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${epTag(nextUpOrFuture)}${nextUpOrFuture.name ? ' · '+nextUpOrFuture.name : ''}${nextUpOrFuture.air_date ? ' · '+fmt(nextUpOrFuture.air_date) : ''}</div>
-           </div>
-           ${isFutureEp ? '' : epToggleBtn(s.id, nextUpOrFuture, false, 'Mark as watched')}
-         </div>`
-      : `<div style="min-width:0"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Next to watch</div><div style="font-size:12px;color:var(--green)">All caught up</div></div>`;
+  for (const b of document.querySelectorAll('#tabs button')) {
+    b.classList.toggle('on', b.dataset.tab === tab);
+    b.querySelector('.count').textContent = g[b.dataset.tab].length;
+  }
+  $('#tabs').hidden = !ids.length;
 
-    const scheduleParts = [];
-    if (s.network) scheduleParts.push(s.network);
-    if (s.airDay) scheduleParts.push(`${s.airDay}s${s.airTime ? ' at ' + s.airTime : ''}`);
-    const scheduleStr = scheduleParts.join(' · ');
+  let html;
+  if (!ids.length) {
+    html = emptyHtml('Start tracking your shows',
+      `Search for a series to add it to your list.<br><br>Using another computer? <button class="link-btn" data-act="settings">Set up sync</button> to load your list.`);
+  } else if (tab === 'next') {
+    g.next.sort((a, b) => (airTime(b.nextUp) || 0) - (airTime(a.nextUp) || 0));
+    html = g.next.length
+      ? `<div class="cards">${g.next.map(d => nextCard(d, clk)).join('')}</div>`
+      : emptyHtml('You’re all caught up', 'New episodes will show up here as soon as they air.', '✨');
+  } else if (tab === 'upcoming') {
+    html = upcomingHtml(g.upcoming, clk);
+  } else {
+    html = doneHtml(g.done);
+  }
+  if (loading) html += `<div class="loading-line"><span class="spin"></span>Loading ${plural(loading, 'show')}…</div>`;
+  $('#list').innerHTML = html;
+}
 
-    return `<div class="series-card" onclick="openDetail('${s.id}')">
-      ${posterHtml(s.posterUrl, "series-card-poster", "series-card-poster-ph")}
-      <div class="series-card-info">
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
-          <div class="series-card-title" style="margin:0">${s.name}</div>
-          <span style="font-size:11px;color:var(--text3);white-space:nowrap">${w}/${aired} eps</span>
-          ${badge}
-          ${showStatusBadge(s.showStatus)}
-        </div>
-        ${scheduleStr ? `<div style="font-size:11px;color:var(--text3);margin-bottom:6px">${scheduleStr}</div>` : '<div style="margin-bottom:6px"></div>'}
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:6px">${lastLine}${nextLine}</div>
-        <div class="series-card-progress"><div class="series-card-progress-bar" style="width:${pct}%"></div></div>
-      </div>
-    </div>`;
+function nextCard(d, clk) {
+  const s = d.show, ep = d.nextUp;
+  const pct = d.aired ? Math.round(100 * d.watchedAired / d.aired) : 0;
+  const t = airTime(ep);
+  const fresh = t != null && clk.now - t < 3 * DAY;
+  return `<article class="card" data-act="open" data-id="${d.id}">
+    ${poster(s.image, s.name)}
+    <div class="card-body">
+      <div class="card-head"><h3>${esc(s.name)}</h3>${fresh ? '<span class="badge ac">New</span>' : ''}</div>
+      <div class="sub">${esc(subLine(d))}</div>
+      <div class="ep-line"><span class="tag">${epTag(ep)}</span><span class="ep-name">${esc(ep.name || 'Episode ' + ep.e)}</span></div>
+      <div class="when">${esc(whenText(ep, clk))}</div>
+      <div class="bar-row"><div class="bar"><i style="width:${pct}%"></i></div>${d.toWatch > 1 ? `<span class="badge mute">${d.toWatch} to watch</span>` : ''}</div>
+    </div>
+    <button class="check big" data-act="mark-next" data-id="${d.id}" title="Mark ${epTag(ep)} as watched" aria-label="Mark ${epTag(ep)} as watched">${I.check}</button>
+  </article>`;
+}
+
+function upcomingHtml(list, clk) {
+  if (!list.length) return emptyHtml('No upcoming episodes', 'Shows with announced episodes will appear here, grouped by day.', '📅');
+  const ta = d => airTime(d.nextFuture);
+  list.sort((a, b) => {
+    const x = ta(a), y = ta(b);
+    if (x == null || y == null) return (x == null) - (y == null);
+    return x - y;
+  });
+  const days = new Map();
+  for (const d of list) {
+    const t = ta(d);
+    const k = t == null ? 'tba' : String(dayDiff(t, clk));
+    if (!days.has(k)) days.set(k, { t, items: [] });
+    days.get(k).items.push(d);
+  }
+  return [...days.values()].map(({ t, items }) => {
+    let head = 'Date to be announced', extra = '';
+    if (t != null) {
+      head = relDay(t, clk);
+      const n = dayDiff(t, clk);
+      const parts = [];
+      if (n >= 0 && n < 7) parts.push(new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+      if (n > 1) parts.push(`in ${n} days`);
+      extra = parts.join(' · ');
+    }
+    return `<section class="day"><h4 class="day-head">${esc(head)}${extra ? `<span>${esc(extra)}</span>` : ''}</h4>
+      <div class="rows">${items.map(d => upRow(d)).join('')}</div></section>`;
   }).join('');
 }
-
-// ─── Detail View ──────────────────────────────────────────────────────────────
-let currentDetailId = null;
-let currentSeason = 1;
-
-function openDetail(id) {
-  currentDetailId = id;
-  const db = DB.get();
-  const s = db.series[id];
-  const nextUp = nextUnwatched(s) || nextEpisode(s);
-  currentSeason = nextUp ? (nextUp.season || 1) : 1;
-  renderDetail(id);
-  document.getElementById('detail-modal').style.display = 'flex';
-  document.getElementById('detail-modal').scrollTop = 0;
-}
-
-function closeDetail() {
-  closeModal('detail-modal');
-  renderSeriesList();
-}
-
-function renderDetail(id) {
-  const db = DB.get();
-  const s = db.series[id];
-  if (!s) return;
-
-  const seasons = s.seasons || {};
-  const sNums = Object.keys(seasons).map(Number).sort((a,b)=>a-b);
-  if (!sNums.includes(currentSeason) && sNums.length) currentSeason = sNums[0];
-
-  const tot = totalEpCount(s);
-  const w = watchedCount(s);
-  const pct = tot ? Math.round(100*w/tot) : 0;
-
-  let html = `
-    <div class="detail-header">
-      ${posterHtml(s.posterUrl, "detail-poster", "detail-poster-ph", "50px")}
-      <div class="detail-info">
-        <div class="detail-title">${s.name}</div>
-        <div class="detail-meta">
-          ${s.year ? `<span>${s.year}</span>` : ''}
-          ${s.network ? `<span>${s.network}</span>` : ''}
-          ${s.airDay ? `<span>Airs ${s.airDay}s${s.airTime ? ' at '+s.airTime : ''}</span>` : ''}
-          ${s.showStatus ? showStatusBadge(s.showStatus) : ''}
-          <span>${tot} episodes</span>
-          <span>${w} watched (${pct}%)</span>
-        </div>
-        ${s.overview ? `<div class="detail-overview">${s.overview}</div>` : ''}
-        <div class="detail-actions">
-          ${sNums.length ? `<button class="btn btn-secondary" onclick="markAllWatched('${id}')">Mark all watched</button>` : ''}
-          <button class="btn btn-danger" onclick="removeSeries('${id}')">Remove</button>
-        </div>
-      </div>
-    </div>`;
-
-  if (sNums.length) {
-    html += `<div class="season-tabs">${sNums.map(n =>
-      `<button class="season-tab ${n===currentSeason?'active':''}" onclick="switchSeason(${n})">Season ${n}</button>`
-    ).join('')}</div>`;
-
-    const eps = seasons[currentSeason] || [];
-    const wMap = s.watched?.[currentSeason] || {};
-    const swatched = eps.filter(e => wMap[e.ep_num]).length;
-
-    html += `<div class="mark-all-row">
-      <button class="btn btn-secondary" style="font-size:12px;padding:5px 12px" onclick="markSeasonWatched('${id}', ${currentSeason})">Mark season watched</button>
-      <span class="progress-text">${swatched}/${eps.length} watched</span>
-    </div>`;
-
-    html += `<div class="episode-list">` + eps.map(ep => {
-      const watched = !!wMap[ep.ep_num];
-      const days = ep.air_date ? daysUntil(ep.air_date) : null;
-      const isFuture = days !== null && days > 0;
-      let datePill = '';
-      if (isFuture) datePill = `<span class="pill amber">${days === 1 ? 'Tomorrow' : 'In '+days+'d'}</span>`;
-      else if (days === 0) datePill = `<span class="pill green">Today</span>`;
-
-      return `<div class="episode-item ${watched?'watched':''} ${isFuture&&!watched?'future':''}">
-        <span class="ep-num">E${String(ep.ep_num).padStart(2,'0')}</span>
-        <span class="ep-title" style="flex:1;min-width:0">
-          <span style="display:block">${ep.name || 'Episode '+ep.ep_num}</span>
-          ${ep.overview ? `<span style="display:block;font-size:12px;color:var(--text2);font-weight:400;margin-top:3px;line-height:1.5">${ep.overview}</span>` : ''}
-        </span>
-        <span class="ep-date" style="align-self:flex-start;margin-top:2px">${datePill || (ep.air_date ? fmt(ep.air_date) : '—')}</span>
-        <button class="ep-check ${watched?'checked':''}" title="${watched?'Unmark':'Mark as watched'}" style="align-self:flex-start;margin-top:1px"
-          onclick="toggleEp('${id}', ${currentSeason}, ${ep.ep_num})">${checkmark()}</button>
-      </div>`;
-    }).join('') + `</div>`;
-  }
-
-  document.getElementById('detail-content').innerHTML = html;
-}
-
-function switchSeason(n) {
-  currentSeason = n;
-  renderDetail(currentDetailId);
-}
-
-function toggleEp(id, season, epNum) {
-  const db = DB.get();
-  const s = db.series[id];
-  if (!s.watched) s.watched = {};
-  if (!s.watched[season]) s.watched[season] = {};
-  s.watched[season][epNum] = !s.watched[season][epNum];
-  s.lastActivity = Date.now();
-  DB.flush();
-  autoSync();
-  if (document.getElementById('detail-modal').style.display !== 'none') renderDetail(id);
-  else renderSeriesList();
-}
-
-function markSeasonWatched(id, season) {
-  const db = DB.get();
-  const s = db.series[id];
-  const eps = (s.seasons || {})[season] || [];
-  if (!s.watched) s.watched = {};
-  if (!s.watched[season]) s.watched[season] = {};
-  eps.forEach(ep => { s.watched[season][ep.ep_num] = true; });
-  s.lastActivity = Date.now();
-  DB.flush();
-  autoSync();
-  renderDetail(id);
-  toast('Season ' + season + ' marked as watched!');
-}
-
-function markAllWatched(id) {
-  const db = DB.get();
-  const s = db.series[id];
-  if (!s.seasons) return;
-  if (!s.watched) s.watched = {};
-  for (const [sn, eps] of Object.entries(s.seasons)) {
-    if (!s.watched[sn]) s.watched[sn] = {};
-    eps.forEach(ep => { s.watched[sn][ep.ep_num] = true; });
-  }
-  s.lastActivity = Date.now();
-  DB.flush();
-  autoSync();
-  renderDetail(id);
-  toast('All episodes marked as watched!');
-}
-
-function removeSeries(id) {
-  if (!confirm('Remove this series from your tracker?')) return;
-  const db = DB.get();
-  delete db.series[id];
-  DB.flush();
-  autoSync();
-  showView('series');
-  toast('Series removed.');
-}
-
-// ─── Shared helpers ──────────────────────────────────────────────────────────
-function parseEpisodes(allEps) {
-  const seasons = {};
-  for (const ep of (allEps || [])) {
-    if (!ep.season || !ep.number) continue;
-    if (!seasons[ep.season]) seasons[ep.season] = [];
-    seasons[ep.season].push({
-      season: ep.season,
-      ep_num: ep.number,
-      name: ep.name,
-      air_date: ep.airdate || null,
-      overview: API.stripHtml(ep.summary)
-    });
-  }
-  return seasons;
-}
-
-function seriesFromTVmaze(d, seasons, existing) {
-  return {
-    ...(existing || {}),
-    id: d.id,
-    name: d.name,
-    year: d.premiered?.slice(0,4),
-    overview: API.stripHtml(d.summary),
-    network: d.network?.name || d.webChannel?.name || '',
-    airDay: d.schedule?.days?.[0] || '',
-    airTime: d.schedule?.time || '',
-    showStatus: d.status || '',
-    posterUrl: API.poster(d) || existing?.posterUrl || null,
-    seasons,
-  };
-}
-
-function showStatusBadge(showStatus) {
-  if (!showStatus || showStatus === 'Running') return '';
-  const map = {
-    'Ended':              ['gray',   'Ended'],
-    'To Be Determined':   ['accent', 'TBD'],
-    'In Development':     ['accent', 'In Development'],
-  };
-  const [type, label] = map[showStatus] || ['gray', showStatus];
-  const styles = {
-    accent: 'background:var(--accent-bg);color:var(--accent2);border:1px solid rgba(124,111,247,0.3)',
-    gray:   'background:var(--bg4);color:var(--text2);border:1px solid var(--border2)',
-  };
-  return `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;${styles[type]}">${label}</span>`;
-}
-
-// ─── Series Preview ──────────────────────────────────────────────────────────
-let _searchResults = [];
-function openPreview(id) {
-  const entry = _searchResults.find(({show}) => show.id === id);
-  if (!entry) return;
-  const r = entry.show;
-  const db = DB.get();
-  const added = !!db.series[r.id];
-  const posterUrl = API.poster(r);
-  const overview = API.stripHtml(r.summary) || 'No description available.';
-  const network = r.network?.name || r.webChannel?.name || '—';
-  const status = r.status || '—';
-  const genres = (r.genres || []).join(', ') || '—';
-  const schedule = r.schedule?.days?.[0] ? `${r.schedule.days[0]}s${r.schedule.time ? ' at '+r.schedule.time : ''}` : '—';
-  const statusBadge = showStatusBadge(status);
-
-  document.getElementById('preview-content').innerHTML = `
-    <div style="display:flex;gap:0;align-items:stretch">
-      ${posterUrl
-        ? `<img src="${posterUrl}" style="width:110px;object-fit:cover;border-radius:var(--radius-lg);flex-shrink:0;margin:16px 0 16px 16px;align-self:flex-start">`
-        : `<div style="width:110px;min-height:150px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--text3);border-radius:var(--radius-lg);flex-shrink:0;margin:16px 0 16px 16px">📺</div>`}
-      <div style="padding:18px 20px;flex:1;min-width:0">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px">
-          <div style="font-size:17px;font-weight:700;line-height:1.3">${r.name}</div>
-          <button onclick="closePreview()" style="background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;line-height:1;flex-shrink:0">×</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px">
-          ${r.premiered?.slice(0,4) ? `<span style="font-size:12px;color:var(--text2)">${r.premiered.slice(0,4)}</span>` : ''}
-          ${statusBadge || `<span style="font-size:12px;color:var(--text2)">${status}</span>`}
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-bottom:14px">
-          <div><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Network</div><div style="font-size:12px;color:var(--text2)">${network}</div></div>
-          <div><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Schedule</div><div style="font-size:12px;color:var(--text2)">${schedule}</div></div>
-          <div><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Genres</div><div style="font-size:12px;color:var(--text2)">${genres}</div></div>
-        </div>
-      </div>
+function upRow(d) {
+  const s = d.show, ep = d.nextFuture;
+  const prem = ep.e === 1 ? `<span class="badge ac">${ep.s === 1 ? 'Series premiere' : `Season ${ep.s} premiere`}</span>` : '';
+  const time = ep.timed && ep.stamp ? fmtTime(ep.stamp) : '';
+  return `<div class="row" data-act="open" data-id="${d.id}">
+    ${poster(s.image, s.name)}
+    <div class="row-body">
+      <div class="row-title"><b>${esc(s.name)}</b>${prem}</div>
+      <div class="sub"><span class="tag">${epTag(ep)}</span><span class="ep-name">${esc(ep.name && ep.name !== 'TBA' ? ep.name : '')}</span></div>
     </div>
-    <div style="padding:0 20px 20px">
-      <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px">${overview}</div>
-      <button class="add-btn ${added?'added':''}" id="preview-addbtn-${r.id}"
-        style="width:auto;padding:8px 20px"
-        onclick="event.stopPropagation();${added ? '' : `addSeries(${r.id});document.getElementById('preview-addbtn-${r.id}').textContent='✓ Added';document.getElementById('preview-addbtn-${r.id}').classList.add('added')`}">
-        ${added ? '✓ Already added' : '+ Add to list'}
-      </button>
-    </div>`;
-
-  document.getElementById('preview-modal').style.display = 'flex';
+    ${time ? `<div class="time">${time}</div>` : ''}
+  </div>`;
 }
 
-function closePreview() { closeModal('preview-modal'); }
+function doneHtml(list) {
+  if (!list.length) return emptyHtml('Nothing here yet', 'Shows you’re fully caught up on will appear here.', '🏁');
+  const lastT = d => (d.last && airTime(d.last)) || 0;
+  list.sort((a, b) => lastT(b) - lastT(a));
+  const waiting = list.filter(d => d.show.status !== 'Ended');
+  const ended = list.filter(d => d.show.status === 'Ended');
+  const tile = (d, sub) => `<div class="tile" data-act="open" data-id="${d.id}">
+      <div class="tile-wrap">${poster(d.show.image, d.show.name)}</div>
+      <div class="tile-name">${esc(d.show.name)}</div><div class="sub">${esc(sub)}</div></div>`;
+  const statusSub = d => d.show.status === 'To Be Determined' ? 'Renewal TBD' : d.show.status === 'In Development' ? 'In development' : 'Awaiting new season';
+  let html = '';
+  if (waiting.length) html += `<h4 class="section-head">Waiting for new episodes</h4><div class="tiles">${waiting.map(d => tile(d, statusSub(d))).join('')}</div>`;
+  if (ended.length) html += `<h4 class="section-head">Finished</h4><div class="tiles">${ended.map(d => tile(d, `Ended${d.show.ended ? ' ' + d.show.ended : ''} · ${plural(d.eps.length, 'ep')}`)).join('')}</div>`;
+  return html;
+}
 
-// ─── Add Series ───────────────────────────────────────────────────────────────
-let _currentSearchQuery = '';
-async function doSearch(q) {
-  if (!q) q = _currentSearchQuery;
-  if (!q) return;
-  _currentSearchQuery = q;
-  const res = document.getElementById('add-search-results');
+// ─── Show detail ────────────────────────────────────────────────────────────
+const detail = { id: null, season: null, open: new Set(), fullOverview: false };
+const closeBtn = ov => `<button class="close" data-act="close" data-ov="${ov}" aria-label="Close">${I.close}</button>`;
 
-  res.innerHTML = `<div class="loading-msg"><span class="spinner"></span> Searching…</div>`;
-  try {
-    const results = await API.search(q);
-    _searchResults = results;
-    if (!results.length) { res.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><h3>No results found</h3></div>`; return; }
+function openShow(id) {
+  Object.assign(detail, { id, season: null, open: new Set(), fullOverview: false });
+  renderDetail();
+  if (!$('#preview').hidden) swapOverlay('preview', 'detail'); else openOverlay('detail');
+  $('#detail').scrollTop = 0;
+}
 
-    const db = DB.get();
-    res.innerHTML = `<div class="search-results">${results.slice(0, 20).map(({show: r}) => {
-      const added = !!db.series[r.id];
-      const posterUrl = API.poster(r);
-      const poster = posterHtml(posterUrl, "search-result-poster", "search-result-poster-ph", "44px");
-      return `<div class="search-result-card" style="cursor:pointer" onclick="openPreview(${r.id})">
-        ${poster}
-        <div class="search-result-info">
-          <div class="search-result-title">${r.name}</div>
-          <div class="search-result-year">${r.premiered?.slice(0,4)||'—'}</div>
-          <button class="add-btn ${added?'added':''}" id="addbtn-${r.id}"
-            onclick="event.stopPropagation();${added?'':` addSeries(${r.id})`}">
-            ${added ? '✓ Added' : '+ Add to list'}
-          </button>
+function renderDetail() {
+  const id = detail.id; if (!id) return;
+  const el = $('#detail-sheet');
+  if (!user.shows[id]) { closeOverlay('detail'); return; }
+  const clk = clock(), d = derive(id, clk), s = d.show;
+  if (!s) { el.innerHTML = closeBtn('detail') + `<div class="pad"><div class="loading-line"><span class="spin"></span>Loading…</div></div>`; return; }
+
+  const seasons = [...new Set(d.eps.map(e => e.s))];
+  if (!seasons.includes(detail.season)) detail.season = (d.nextUp || d.nextFuture || d.last || d.eps[0])?.s ?? null;
+  const pct = d.aired ? Math.round(100 * d.watchedAired / d.aired) : 0;
+  const meta = [yearsText(s), s.network, scheduleText(d)].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('') + statusBadge(s.status);
+  const long = (s.summary || '').length > 240;
+
+  let next = '';
+  if (d.nextUp) {
+    next = `<div class="next-box"><div>
+        <div class="label">Up next</div>
+        <div class="ep-line"><span class="tag">${epTag(d.nextUp)}</span><span class="ep-name">${esc(d.nextUp.name)}</span></div>
+        <div class="when">${esc(whenText(d.nextUp, clk))}${d.toWatch > 1 ? ` · ${d.toWatch} to watch` : ''}</div>
+      </div><button class="check big" data-act="mark-next" data-id="${id}" title="Mark as watched">${I.check}</button></div>`;
+  } else if (d.nextFuture) {
+    const extra = inDays(d.nextFuture, clk);
+    next = `<div class="next-box"><div>
+        <div class="label">Next episode</div>
+        <div class="ep-line"><span class="tag">${epTag(d.nextFuture)}</span><span class="ep-name">${esc(d.nextFuture.name)}</span></div>
+        <div class="when am">${esc(whenText(d.nextFuture, clk))}${extra ? ' · ' + extra : ''}</div>
+      </div></div>`;
+  } else if (d.aired) {
+    next = `<div class="next-box"><div><div class="label">All caught up</div>
+      <div class="when">${s.status === 'Ended' ? 'You’ve finished this show.' : 'Waiting for new episodes to be announced.'}</div></div></div>`;
+  }
+
+  let html = closeBtn('detail') + `
+    <div class="hero">
+      ${s.image ? `<div class="hero-bg" style="background-image:url('${esc(s.image)}')"></div>` : ''}
+      ${poster(s.imageLarge, s.name, true)}
+      <div class="hero-info">
+        <h2>${esc(s.name)}</h2>
+        <div class="meta">${meta}</div>
+        ${s.genres?.length ? `<div class="genres">${s.genres.map(g => `<span>${esc(g)}</span>`).join('')}</div>` : ''}
+        ${s.summary ? `<div class="overview ${long && !detail.fullOverview ? 'clamp' : ''}" ${long ? 'data-act="more"' : ''}>${esc(s.summary)}</div>` : ''}
+        ${d.aired ? `<div class="progress-row"><div class="bar"><i style="width:${pct}%"></i></div>${d.watchedAired} of ${d.aired} watched</div>` : ''}
+        <div class="actions">
+          ${d.toWatch ? `<button class="btn sm" data-act="mark-aired" data-id="${id}">Mark all aired as watched</button>` : ''}
+          <button class="btn sm danger" data-act="remove" data-id="${id}">Remove show</button>
         </div>
+      </div>
+    </div>` + next;
+
+  if (seasons.length) {
+    // For "mark up to here": how many unwatched episodes up to and including each one
+    const upto = {}; let c = 0;
+    for (const ep of d.eps) { if (!d.w[epKey(ep)]) c++; upto[epKey(ep)] = c; }
+
+    html += `<div class="seasons">${seasons.map(n => {
+      const se = d.eps.filter(e => e.s === n);
+      const sw = se.filter(e => d.w[epKey(e)]).length;
+      return `<button class="season ${n === detail.season ? 'on' : ''} ${sw === se.length ? 'done' : ''}" data-act="season" data-s="${n}">Season ${n}<small>${sw}/${se.length}</small></button>`;
+    }).join('')}</div>`;
+
+    const eps = d.eps.filter(e => e.s === detail.season);
+    const airedEps = eps.filter(e => isAired(e, clk));
+    const sw = eps.filter(e => d.w[epKey(e)]).length;
+    const allAiredWatched = airedEps.length > 0 && airedEps.every(e => d.w[epKey(e)]);
+    html += `<div class="season-bar"><span>${sw} of ${plural(eps.length, 'episode')} watched</span>
+      ${airedEps.length ? `<button class="btn sm" data-act="${allAiredWatched ? 'unmark-season' : 'mark-season'}" data-id="${id}" data-s="${detail.season}">${allAiredWatched ? 'Unmark season' : 'Mark season watched'}</button>` : ''}</div>`;
+
+    html += `<div class="eps">${eps.map(ep => {
+      const k = epKey(ep), watched = !!d.w[k], aired = isAired(ep, clk);
+      const n = upto[k];
+      const metaBits = [whenText(ep, clk)];
+      if (ep.runtime) metaBits.push(ep.runtime + ' min');
+      const soon = !aired && airTime(ep) != null && dayDiff(airTime(ep), clk) <= 7;
+      return `<div class="ep ${watched ? 'is-watched' : ''} ${aired ? '' : 'is-future'} ${detail.open.has(k) ? 'open' : ''}" data-act="expand" data-key="${k}">
+        <span class="ep-no">${ep.e}</span>
+        <div class="ep-main">
+          <div class="ep-title">${esc(ep.name || 'Episode ' + ep.e)}</div>
+          <div class="ep-meta"><span>${esc(metaBits.join(' · '))}</span>${soon ? '<span class="badge am">Soon</span>' : ''}</div>
+          <div class="ep-more">
+            ${ep.summary ? `<p class="ep-summary">${esc(ep.summary)}</p>` : ''}
+            ${n > 1 || (n === 1 && !watched) ? `<button class="link-btn" data-act="upto" data-id="${id}" data-key="${k}">Mark watched up to here (${plural(n, 'episode')})</button>` : ''}
+          </div>
+        </div>
+        <button class="check ${watched ? 'on' : ''}" data-act="toggle" data-id="${id}" data-key="${k}" title="${watched ? 'Mark as unwatched' : 'Mark as watched'}">${I.check}</button>
       </div>`;
     }).join('')}</div>`;
-  } catch(e) {
-    res.innerHTML = `<div class="empty-state"><div class="icon">⚠</div><h3>Search failed</h3><p>Please try again.</p></div>`;
+  } else {
+    html += `<div class="pad" style="padding-top:0;color:var(--tx3);font-size:14px">No episodes announced yet.</div>`;
   }
+  el.innerHTML = html;
 }
 
-async function addSeries(tvmazeId) {
-  const btn = document.getElementById('addbtn-' + tvmazeId);
-  if (btn) { btn.textContent = 'Loading…'; btn.disabled = true; }
-
+// ─── Actions ────────────────────────────────────────────────────────────────
+function setWatched(id, keys, value) {
+  const u = user.shows[id]; if (!u) return;
+  for (const k of keys) value ? (u.watched[k] = 1) : delete u.watched[k];
+  touch(id);
+}
+function bulk(id, keys, value, label) {
+  if (!keys.length) return;
+  const prev = { ...user.shows[id].watched };
+  setWatched(id, keys, value);
+  toast(label, { label: 'Undo', fn: () => { if (user.shows[id]) { user.shows[id].watched = prev; touch(id); } } });
+}
+function toggleEp(id, key) {
+  const u = user.shows[id]; if (!u) return;
+  const was = !!u.watched[key];
+  setWatched(id, [key], !was);
+  if (was) return;
+  // Offer to also mark earlier episodes ("mark up to here")
+  const d = derive(id, clock());
+  const idx = d.eps.findIndex(e => epKey(e) === key);
+  const earlier = d.eps.slice(0, idx).filter(e => !u.watched[epKey(e)]).map(epKey);
+  if (earlier.length) toast(`Also mark the ${plural(earlier.length, 'earlier episode')} as watched?`,
+    { label: 'Mark them', fn: () => bulk(id, earlier, true, `${plural(earlier.length, 'episode')} marked as watched`) }, 7000);
+}
+function markUpTo(id, key) {
+  const d = derive(id, clock());
+  const idx = d.eps.findIndex(e => epKey(e) === key);
+  const keys = d.eps.slice(0, idx + 1).filter(e => !d.w[epKey(e)]).map(epKey);
+  bulk(id, keys, true, `${plural(keys.length, 'episode')} marked as watched`);
+}
+function markNext(id) {
+  const d = derive(id, clock()); if (!d.nextUp) return;
+  const k = epKey(d.nextUp), ep = d.nextUp;
+  setWatched(id, [k], true);
+  toast(`Watched ${epTag(ep)}${ep.name ? ' · ' + ep.name : ''}`, { label: 'Undo', fn: () => setWatched(id, [k], false) });
+}
+function removeShow(id) {
+  const saved = user.shows[id]; if (!saved) return;
+  const name = Cache.map[id]?.name || 'Show';
+  delete user.shows[id];
+  user.removed[id] = Date.now();
+  closeOverlay('detail');
+  touch();
+  toast(`Removed “${name}”`, { label: 'Undo', fn: () => {
+    user.shows[id] = { ...saved, updatedAt: Date.now() };
+    delete user.removed[id];
+    touch(id);
+  } }, 7000);
+}
+const adding = new Set();
+async function addShow(id, btn) {
+  if (user.shows[id] || adding.has(id)) return;
+  adding.add(id);
+  if (btn) { btn.disabled = true; if (btn.classList.contains('btn')) btn.textContent = 'Adding…'; }
   try {
-    const [d, allEps] = await Promise.all([API.details(tvmazeId), API.episodes(tvmazeId)]);
-    if (!d) { toast('Failed to load series data.'); return; }
-
-    const seasons = parseEpisodes(allEps);
-    const db = DB.get();
-    db.series[tvmazeId] = {
-      ...seriesFromTVmaze(d, seasons),
-      watched: {},
-      lastActivity: Date.now()
-    };
-    DB.flush();
-    autoSync();
-
-    if (btn) { btn.textContent = '✓ Added'; btn.classList.add('added'); btn.disabled = false; }
-    toast(`"${d.name}" added!`);
-  } catch(e) {
-    if (btn) { btn.textContent = '+ Add to list'; btn.disabled = false; }
-    toast('Failed to add series. Please try again.');
+    if (!Cache.map[id]?.fetchedAt) { const s = await TV.show(id); if (!s) throw new Error('Not found'); Cache.put(s); }
+    const t = Date.now();
+    user.shows[id] = { addedAt: t, updatedAt: t, watched: {} };
+    delete user.removed[id];
+    touch(id);
+    toast(`Added “${Cache.map[id].name}”`, { label: 'Open', fn: () => openShow(id) });
+  } catch (e) {
+    console.warn(e);
+    toast('Could not add the show. Please try again.');
+  } finally {
+    adding.delete(id);
+    if (!$('#results').hidden) renderResults();
+    if (!$('#preview').hidden && preview.id === id) renderPreview();
   }
 }
 
-async function refreshAllSeries() {
-  const db = DB.get();
-  const allIds = Object.keys(db.series);
-  if (!allIds.length) { toast('No series to update.'); return; }
+// ─── Search ─────────────────────────────────────────────────────────────────
+const sIn = $('#search');
+let searchTimer = null, searchSeq = 0, lastQuery = '', lastResults = [];
+const preview = { id: null };
 
-  const status = document.getElementById('refresh-status');
-  status.style.display = 'flex';
-  status.style.marginBottom = '12px';
-
-  let done = 0;
-  for (const id of allIds) {
-    const s = db.series[id];
-    status.innerHTML = `<span class="spinner"></span> Updating ${s.name} (${done + 1}/${allIds.length})…`;
-
-    try {
-      const [d, allEps] = await Promise.all([API.details(id), API.episodes(id)]);
-      if (!d) continue;
-
-      const seasons = parseEpisodes(allEps);
-
-      // Preserve watched history, status and lastActivity
-      db.series[id] = seriesFromTVmaze(d, seasons, db.series[id]);
-    } catch(e) {
-      console.warn('Failed to update', id, e);
-    }
-
-    done++;
-    DB.flush();
-  }
-
-  status.style.display = 'none';
-  status.style.marginBottom = '0';
-
-  const infoEl = document.getElementById('last-refresh-info');
-  const timeEl = document.getElementById('last-refresh-time');
-  const countEl = document.getElementById('last-refresh-count');
-  if (infoEl && timeEl && countEl) {
-    const now = new Date();
-    timeEl.textContent = now.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    countEl.textContent = done;
-    infoEl.style.display = 'block';
-  }
-
-  autoSync();
-  renderSeriesList();
-  toast(`Updated ${done} series!`);
-}
-
-// Header search
-document.getElementById('header-search').addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    const q = e.target.value.trim();
-    if (!q) return;
-    showView('add');
-    doSearch(q);
-    e.target.value = '';
-  }
-});
-
-// ─── GitHub Gist Sync ─────────────────────────────────────────────────────────
-const SYNC = {
-  getToken() { return localStorage.getItem('tvtracker_gh_token') || ''; },
-  getGistId() { return localStorage.getItem('tvtracker_gh_gist') || ''; },
-  save(token, gistId) {
-    localStorage.setItem('tvtracker_gh_token', token);
-    localStorage.setItem('tvtracker_gh_gist', gistId);
-  },
-  clear() {
-    localStorage.removeItem('tvtracker_gh_token');
-    localStorage.removeItem('tvtracker_gh_gist');
-  },
-  isConfigured() { return !!(this.getToken() && this.getGistId()); },
-
-  async push(data) {
-    const r = await fetch(`https://api.github.com/gists/${this.getGistId()}`, {
-      method: 'PATCH',
-      headers: {
-        'Authorization': `Bearer ${this.getToken()}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        files: { 'tvtracker.json': { content: JSON.stringify(data) } }
-      })
-    });
-    if (!r.ok) throw new Error(`GitHub API error: ${r.status}`);
-    return await r.json();
-  },
-
-  async pull() {
-    const r = await fetch(`https://api.github.com/gists/${this.getGistId()}`, {
-      headers: { 'Authorization': `Bearer ${this.getToken()}` }
-    });
-    if (!r.ok) throw new Error(`GitHub API error: ${r.status}`);
-    const d = await r.json();
-    const file = d.files?.['tvtracker.json'];
-    if (!file) throw new Error('tvtracker.json not found in Gist');
-    return JSON.parse(file.content);
-  }
-};
-
-function setStatus(id, msg, color) {
-  const el = document.getElementById(id);
-  if (el) { el.textContent = msg; el.style.color = color || 'var(--text3)'; }
-}
-const setSyncStatus = (msg, color) => setStatus('sync-status', msg, color);
-const setModalStatus = (msg, color) => setStatus('sync-modal-status', msg, color || 'var(--text2)');
-
-function closeModal(id) {
-  document.getElementById(id).style.display = 'none';
-}
-
-['preview-modal', 'sync-modal'].forEach(id => {
-  document.getElementById(id).addEventListener('click', e => {
-    if (e.target === document.getElementById(id)) closeModal(id);
-  });
-});
-document.getElementById('detail-modal').addEventListener('click', e => {
-  if (e.target === document.getElementById('detail-modal')) closeDetail();
-});
-
-function openSyncModal() {
-  document.getElementById('sync-token-input').value = SYNC.getToken();
-  document.getElementById('sync-gist-input').value = SYNC.getGistId();
-  document.getElementById('sync-modal-status').textContent = '';
-  document.getElementById('sync-modal').style.display = 'flex';
-}
-
-function closeSyncModal() { closeModal('sync-modal'); }
-
-function saveSyncInputs() {
-  const token = document.getElementById('sync-token-input').value.trim();
-  const gistId = document.getElementById('sync-gist-input').value.trim();
-  if (!token || !gistId) { setModalStatus('Please enter both a token and a Gist ID.', 'var(--amber)'); return null; }
-  SYNC.save(token, gistId);
-  return true;
-}
-
-async function saveAndPush() {
-  if (!saveSyncInputs()) return;
-  setModalStatus('Pushing…', 'var(--text2)');
-  try {
-    await SYNC.push(DB.get());
-    setModalStatus('✓ Pushed successfully!', 'var(--green)');
-    setSyncStatus('✓ Synced', 'var(--green)');
-    setTimeout(() => setSyncStatus(''), 4000);
-  } catch(e) {
-    setModalStatus('✗ Push failed: ' + e.message, 'var(--red)');
-  }
-}
-
-async function pullFromGist() {
-  if (!saveSyncInputs()) return;
-  setModalStatus('Pulling…', 'var(--text2)');
-  try {
-    const data = await SYNC.pull();
-    DB._d = data;
-    DB.flush();
-    setModalStatus('✓ Pulled successfully!', 'var(--green)');
-    setSyncStatus('✓ Synced', 'var(--green)');
-    setTimeout(() => { setSyncStatus(''); closeSyncModal(); }, 1500);
-    renderSeriesList();
-  } catch(e) {
-    setModalStatus('✗ Pull failed: ' + e.message, 'var(--red)');
-  }
-}
-
-function clearSyncSettings() {
-  SYNC.clear();
-  document.getElementById('sync-token-input').value = '';
-  document.getElementById('sync-gist-input').value = '';
-  setModalStatus('Settings cleared.', 'var(--text2)');
-}
-
-async function autoSync() {
-  if (!SYNC.isConfigured()) return;
-  setSyncStatus('Syncing…', 'var(--text3)');
-  try {
-    await SYNC.push(DB.get());
-    setSyncStatus('✓ Synced', 'var(--green)');
-    setTimeout(() => setSyncStatus(''), 3000);
-  } catch(e) {
-    setSyncStatus('✗ Sync failed', 'var(--red)');
-  }
-}
-
-// ─── Init ─────────────────────────────────────────────────────────────────────
-currentView = 'series';
-renderSeriesList();
-if (SYNC.isConfigured()) {
-  setSyncStatus('Syncing…', 'var(--text3)');
-  SYNC.pull().then(data => {
-    DB._d = data; DB.flush();
-    renderSeriesList();
-    setSyncStatus('✓ Synced', 'var(--green)');
-    setTimeout(() => { setSyncStatus(''); refreshAllSeries(); }, 1000);
+function runSearch(q) {
+  const seq = ++searchSeq;
+  lastQuery = q;
+  $('#home').hidden = true; $('#results').hidden = false;
+  $('#results').innerHTML = `<div class="loading-line"><span class="spin"></span>Searching…</div>`;
+  TV.search(q).then(r => {
+    if (seq !== searchSeq) return;
+    lastResults = (r || []).map(x => x.show);
+    renderResults();
   }).catch(() => {
-    setSyncStatus('✗ Sync failed', 'var(--red)');
-    refreshAllSeries();
+    if (seq !== searchSeq) return;
+    $('#results').innerHTML = emptyHtml('Search failed', 'Check your connection and try again.', '⚠️');
   });
-} else {
-  refreshAllSeries();
 }
+function renderResults() {
+  const tiles = lastResults.map(s => {
+    const id = String(s.id), following = !!user.shows[id], busy = adding.has(id);
+    const sub = [s.premiered?.slice(0, 4), s.network?.name || s.webChannel?.name].filter(Boolean).join(' · ');
+    return `<div class="tile" data-act="preview" data-id="${id}">
+      <div class="tile-wrap">${poster(s.image?.medium, s.name)}
+        <button class="tile-add ${following ? 'on' : ''}" data-act="${following ? 'open' : 'add'}" data-id="${id}" ${busy ? 'disabled' : ''} title="${following ? 'In your list' : 'Add to my shows'}">${following ? I.check : I.plus}</button>
+      </div>
+      <div class="tile-name">${esc(s.name)}</div><div class="sub">${esc(sub)}</div></div>`;
+  }).join('');
+  $('#results').innerHTML = `<div class="results-head"><h2>Results for “${esc(lastQuery)}”</h2><button class="btn sm" data-act="home">Back to my shows</button></div>` +
+    (lastResults.length ? `<div class="tiles">${tiles}</div>` : emptyHtml('No shows found', 'Try a different spelling or the original title.', '🔍'));
+}
+function showHome() {
+  searchSeq++; clearTimeout(searchTimer);
+  $('#results').hidden = true; $('#home').hidden = false;
+}
+function clearSearch() {
+  sIn.value = '';
+  $('#top').classList.remove('searching');
+  showHome();
+}
+sIn.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const q = sIn.value.trim();
+  if (!q) { showHome(); return; }
+  searchTimer = setTimeout(() => runSearch(q), 350);
+});
+sIn.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { clearTimeout(searchTimer); const q = sIn.value.trim(); if (q) runSearch(q); sIn.blur(); }
+  if (e.key === 'Escape') { clearSearch(); sIn.blur(); }
+});
+
+function openPreview(id) { preview.id = id; renderPreview(); openOverlay('preview'); $('#preview').scrollTop = 0; }
+function renderPreview() {
+  const s = lastResults.find(x => String(x.id) === preview.id); if (!s) return;
+  const id = preview.id, following = !!user.shows[id], busy = adding.has(id);
+  const meta = [s.premiered?.slice(0, 4), s.network?.name || s.webChannel?.name, s.network?.country?.name].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('') + statusBadge(s.status);
+  $('#preview-sheet').innerHTML = closeBtn('preview') + `
+    <div class="hero">
+      ${s.image?.medium ? `<div class="hero-bg" style="background-image:url('${esc(s.image.medium)}')"></div>` : ''}
+      ${poster(s.image?.medium, s.name, true)}
+      <div class="hero-info">
+        <h2>${esc(s.name)}</h2>
+        <div class="meta">${meta}</div>
+        ${s.genres?.length ? `<div class="genres">${s.genres.map(g => `<span>${esc(g)}</span>`).join('')}</div>` : ''}
+        <div class="actions">${following
+          ? `<button class="btn primary" data-act="open" data-id="${id}">Open in my shows</button>`
+          : `<button class="btn primary" data-act="add" data-id="${id}" ${busy ? 'disabled' : ''}>${busy ? 'Adding…' : '+ Add to my shows'}</button>`}</div>
+      </div>
+    </div>
+    <div class="pad" style="padding-top:0"><div class="overview">${esc(stripHtml(s.summary) || 'No description available.')}</div></div>`;
+}
+
+// ─── Overlays (with back-button support on phones) ──────────────────────────
+let skipPop = 0;
+const openOverlays = () => [...document.querySelectorAll('.overlay:not([hidden])')];
+function openOverlay(id) {
+  const el = $('#' + id); if (!el.hidden) return;
+  el.hidden = false;
+  document.body.classList.add('modal-open');
+  history.pushState({ overlay: id }, '');
+}
+function closeOverlay(id, viaPop = false) {
+  const el = $('#' + id); if (el.hidden) return;
+  el.hidden = true;
+  if (id === 'detail') detail.id = null;
+  if (!openOverlays().length) document.body.classList.remove('modal-open');
+  if (!viaPop && history.state?.overlay === id) { skipPop++; history.back(); }
+}
+function swapOverlay(from, to) {
+  $('#' + from).hidden = true; $('#' + to).hidden = false;
+  history.replaceState({ overlay: to }, '');
+}
+addEventListener('popstate', () => {
+  if (skipPop) { skipPop--; return; }
+  const open = openOverlays();
+  if (open.length) closeOverlay(open.at(-1).id, true);
+});
+for (const el of document.querySelectorAll('.overlay'))
+  el.addEventListener('click', e => { if (e.target === el) closeOverlay(el.id); });
+
+// ─── Settings ───────────────────────────────────────────────────────────────
+function openSettings() {
+  $('#s-token').value = Sync.token();
+  $('#s-gist').value = Sync.gist();
+  renderSyncInfo();
+  openOverlay('settings');
+}
+async function saveSettings() {
+  const token = $('#s-token').value.trim();
+  let gist = $('#s-gist').value.trim();
+  const m = gist.match(/([0-9a-f]{20,})\/?(?:#.*)?$/i); if (m) gist = m[1];
+  if (!token || !gist) { $('#sync-info').innerHTML = `<span style="color:var(--am)">Enter both a token and a Gist ID.</span>`; return; }
+  if (gist !== Sync.gist()) { syncMeta.syncedAt = 0; syncMeta.dirty = Object.keys(user.shows).length > 0; saveSyncMeta(); }
+  localStorage.setItem(K.token, token);
+  localStorage.setItem(K.gist, gist);
+  $('#s-gist').value = gist;
+  await Sync.run();
+  await refreshShows();
+}
+function clearSettings() {
+  localStorage.removeItem(K.token); localStorage.removeItem(K.gist);
+  $('#s-token').value = ''; $('#s-gist').value = '';
+  Sync.setState('off');
+}
+function downloadBackup() {
+  const blob = new Blob([JSON.stringify(user, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tvtracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ─── Toast ──────────────────────────────────────────────────────────────────
+let toastTimer = null, toastFn = null;
+function toast(msg, action, ms = 3000) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button data-act="toast">${esc(action.label)}</button>` : ''}`;
+  t.classList.toggle('plain', !action);
+  toastFn = action?.fn || null;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), action ? Math.max(ms, 5000) : ms);
+}
+
+// ─── Event wiring ───────────────────────────────────────────────────────────
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const { act, id, key } = el.dataset;
+  switch (act) {
+    case 'home': clearSearch(); break;
+    case 'tab': tab = el.dataset.tab; LS.set(K.tab, tab); renderHome(); break;
+    case 'open': openShow(id); break;
+    case 'mark-next': markNext(id); break;
+    case 'toggle': toggleEp(id, key); break;
+    case 'upto': markUpTo(id, key); break;
+    case 'expand': {
+      el.classList.toggle('open');
+      el.classList.contains('open') ? detail.open.add(key) : detail.open.delete(key);
+      break;
+    }
+    case 'more': detail.fullOverview = true; el.classList.remove('clamp'); el.removeAttribute('data-act'); break;
+    case 'season': detail.season = Number(el.dataset.s); detail.open.clear(); renderDetail(); break;
+    case 'mark-season': case 'unmark-season': {
+      const s = Number(el.dataset.s), clk = clock();
+      const value = act === 'mark-season';
+      const keys = derive(id, clk).eps.filter(ep => ep.s === s && isAired(ep, clk)).map(epKey);
+      bulk(id, keys, value, `Season ${s} ${value ? 'marked as watched' : 'unmarked'}`);
+      break;
+    }
+    case 'mark-aired': {
+      const clk = clock(), d = derive(id, clk);
+      bulk(id, d.eps.filter(ep => isAired(ep, clk) && !d.w[epKey(ep)]).map(epKey), true, 'All aired episodes marked as watched');
+      break;
+    }
+    case 'remove': removeShow(id); break;
+    case 'preview': openPreview(id); break;
+    case 'add': addShow(id, el); break;
+    case 'close': closeOverlay(el.dataset.ov); break;
+    case 'settings': openSettings(); break;
+    case 'save-sync': saveSettings(); break;
+    case 'clear-sync': clearSettings(); break;
+    case 'backup': downloadBackup(); break;
+    case 'reload-data': refreshShows('all'); toast('Reloading all show data…'); break;
+    case 'search-toggle': {
+      const top = $('#top');
+      if (top.classList.contains('searching')) clearSearch();
+      else { top.classList.add('searching'); sIn.focus(); }
+      break;
+    }
+    case 'toast': { const fn = toastFn; toastFn = null; $('#toast').classList.remove('show'); fn?.(); break; }
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const open = openOverlays();
+    if (open.length) { e.preventDefault(); closeOverlay(open.at(-1).id); }
+    return;
+  }
+  if (e.key === '/' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && !openOverlays().length) {
+    e.preventDefault();
+    $('#top').classList.add('searching');
+    sIn.focus(); sIn.select();
+  }
+});
+
+// Coming back to the tab (or to the browser window from another app):
+// pick up changes made on other computers and check for new show data
+function onReturn() {
+  if (!user) return;
+  scheduleRender();
+  if (Sync.configured() && !Sync.timer && !Sync.running && Date.now() - (syncMeta.lastSync || 0) > 30000) Sync.run();
+  refreshShows();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { Sync.flush(); return; }
+  onReturn();
+});
+addEventListener('focus', onReturn);
+addEventListener('pagehide', () => Sync.flush());
+setInterval(scheduleRender, 60000); // keeps "aired" states and relative dates current
+
+// ─── Start ──────────────────────────────────────────────────────────────────
+(async function init() {
+  await Cache.load();
+  user = LS.get(K.user, null);
+  if (!user) {
+    // First run of the new version in this browser: convert the old local data
+    const old = LS.get(K.old, null);
+    if (old?.series && Object.keys(old.series).length) { const m = fromV1(old); user = m.user; m.seeds.forEach(seedCache); }
+    else user = emptyUser();
+  }
+  user = normalizeUser(user);
+  saveUser();
+  // Drop cached data for shows no longer followed
+  for (const id of Object.keys(Cache.map)) if (!user.shows[id]) Cache.del(id);
+
+  renderHome(); // instant, from cache
+  Sync.setState(Sync.configured() ? (syncMeta.dirty ? 'pending' : 'ok') : 'off');
+  if (Sync.configured()) await Sync.run();
+  refreshShows();
+})();
 </script>
 </body>
 </html>
